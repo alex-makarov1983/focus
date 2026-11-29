@@ -83,7 +83,7 @@ Deno.test({ name: 'tasks: create, update, complete, reopen', sanitizeResources: 
   let r = await call('focus_create_task', { title: 'Buy milk' });
   assertMatch(r.text, /Buy milk · Inbox/);
   r = await call('focus_create_task', { title: 'Meet Aldo', date: '2026-11-28', time: '15:00', project: 'Berawa lofts', subtasks: ['bring contract'] });
-  assertMatch(r.text, /Anytime · 2026-11-28 15:00 · project: Berawa lofts · subtasks 0\/1/);
+  assertMatch(r.text, /Inbox · 2026-11-28 15:00 · project: Berawa lofts · subtasks 0\/1/);
   // ambiguous project name is an error, nothing saved
   r = await call('focus_create_task', { title: 'X', project: 'Berawa' });
   assert(r.isError); assertMatch(r.text, /Several projects/);
@@ -93,9 +93,9 @@ Deno.test({ name: 'tasks: create, update, complete, reopen', sanitizeResources: 
   assertEquals(d.tasks.length, 5);
   const meet = d.tasks.find((t: any) => t.title === 'Meet Aldo');
   assertEquals(meet.area, 'business');
-  assert(meet.order < 0, 'new tasks go on top like in the app');
+  assert(meet.order > 3, 'new Inbox tasks go to the bottom, as in the app');
   r = await call('focus_update_task', { id: 'Call bank', date: '2026-11-29', priority: 'urgent', append_notes: 'ask about limits', check_subtasks: ['find number'], status: 'waiting' });
-  assertMatch(r.text, /Anytime · 2026-11-29 · urgent · status: Follow-up/);
+  assertMatch(r.text, /Inbox · 2026-11-29 · urgent · status: Follow-up/);
   d = (await row()).data;
   const bank = d.tasks.find((t: any) => t.id === 't2');
   assertEquals(bank.notes, 'about card\n\nask about limits');
@@ -161,6 +161,10 @@ Deno.test({ name: 'lists, statuses, tags and the 1.11 task fields', sanitizeReso
   r = await call('focus_create_task', { title: 'Z', priority: 'Critical' });
   assert(r.isError); assertMatch(r.text, /Priority must be one of: Urgent, High, Medium, Low/);
   assertMatch((await call('focus_list_tasks', { view: 'list', list: 'Calls' })).text, /Call Aldo/);
+  r = await call('focus_create_task', { title: 'Pay Aldo', date: '2026-11-28' });
+  assertMatch((await call('focus_list_tasks', { view: 'tomorrow' })).text, /Pay Aldo · Inbox · 2026-11-28/);
+  assertMatch((await call('focus_list_tasks', { view: 'this_week' })).text, /none/);
+  assertMatch((await call('focus_create_task', { title: 'Z', list: 'Tomorrow' })).text, /smart lists/);
   assertMatch((await call('focus_list_tasks', { view: 'tag', tag: 'Berawa' })).text, /Call Aldo/);
   assertMatch((await call('focus_list_tasks', { view: 'followup' })).text, /Call Aldo/);
   r = await call('focus_update_task', { id: 'Call Aldo', status: 'In progress', remove_tags: ['Bali'], location: '' });
@@ -170,7 +174,7 @@ Deno.test({ name: 'lists, statuses, tags and the 1.11 task fields', sanitizeReso
   assertMatch(r.text, /delegated to Business assistant/);
   assertMatch((await call('focus_list_tasks', { view: 'delegated' })).text, /Call bank/);
   r = await call('focus_update_task', { id: 'Call bank', status: 'Archive' });
-  assertMatch((await call('focus_list_tasks', { view: 'inbox' })).text, /none/);
+  assert(!/Call bank/.test((await call('focus_list_tasks', { view: 'inbox' })).text));
   assertMatch((await call('focus_list_tasks', { view: 'archived' })).text, /Call bank/);
   assertMatch((await call('focus_organize', { kind: 'location', name: 'Dubai' })).text, /Created location “Dubai”/);
   r = await call('focus_create_note', { title: 'Lease notes', type: 'Business', life_area: 'Wealth' });

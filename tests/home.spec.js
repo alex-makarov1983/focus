@@ -47,7 +47,7 @@ test('Home: Today shows five tasks, Most important the next ten urgent ones, no 
 test('Home: every section folds and unfolds, can be dragged up or down, and Reset brings the default back', async ({ page }) => {
   await open(page);
   const keys = await page.locator('.hblock').evaluateAll((xs) => xs.map((x) => x.dataset.hb));
-  for (const k of ['search', 'clocks', 'widgets', 'ai', 'focus', 'important', 'tiles', 'schedule', 'timeleft', 'money', 'shortcuts', 'mindset', 'priorities', 'habits', 'journal']) expect(keys).toContain(k);
+  for (const k of ['clocks', 'widgets', 'ai', 'focus', 'important', 'tiles', 'schedule', 'timeleft', 'money', 'shortcuts', 'mindset', 'priorities', 'habits', 'journal']) expect(keys).toContain(k);
   /* fold Clocks and Today; they stay folded after a reload */
   await press(page, page.locator('[data-hb=clocks] .hb-fold'));
   await press(page, page.locator('[data-hb=focus] .hb-fold'));
@@ -58,13 +58,13 @@ test('Home: every section folds and unfolds, can be dragged up or down, and Rese
   await expect(page.locator('[data-hb=clocks]')).toHaveClass(/folded/);
   await press(page, page.locator('[data-hb=clocks] .hb-fold'));
   await expect(page.locator('#clocks')).toBeVisible();
-  /* drag Lists above Search */
-  await drag(page, page.locator('[data-hb=tiles] .hb-head .grip'), page.locator('[data-hb=search]'), true);
+  /* drag Lists above the search & assistant bar */
+  await drag(page, page.locator('[data-hb=tiles] .hb-head .grip'), page.locator('[data-hb=ai]'), true);
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'tiles');
   expect((await stored(page)).settings.layout.homeOrder[0]).toBe('tiles');
   await page.reload(); await page.waitForSelector('html[data-ready="1"]');
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'tiles');
   await press(page, page.locator('[data-act=resetHome]'));
-  await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'search');
+  await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'ai');
   await expect(page.locator('[data-hb=focus]')).not.toHaveClass(/folded/);
 });

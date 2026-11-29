@@ -34,7 +34,7 @@ Claude (claude.ai, приложения Claude на iPhone и Mac) подклю�
 | Инструмент | Что делает |
 |---|---|
 | `focus_overview` | Сегодня, просроченное, Inbox, ближайшие 7 дней, ожидание, делегированное, привычки, проекты |
-| `focus_list_tasks` | Любой список: inbox, today, upcoming, someday, followup, delegated, archived, routines, logbook, проект, ваш лист, тег, статус… |
+| `focus_list_tasks` | Любой список: inbox, today, tomorrow, this_week, this_month, upcoming, someday, followup, delegated, archived, routines, logbook, проект, ваш лист, тег, статус… |
 | `focus_search`, `focus_get` | Поиск по всему (кроме Сейфа) и подробности элемента |
 | `focus_create_task`, `focus_update_task`, `focus_complete_task` | Задачи: лист (в том числе ваши), дата, время, приоритет, статус, тип, область жизни, проект, теги (недостающий тег создаётся), место, повтор, дедлайн, подзадачи, кому поручено, ссылки, ссылка на AI-чат; повторяющиеся задачи создают следующую, как в приложении |
 | `focus_organize` | Создать или переименовать лист, тег, статус, приоритет, область жизни или место (удаляете вы в приложении) |

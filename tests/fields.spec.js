@@ -22,7 +22,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   const F = page.locator('#sheet form[data-form=task]');
   const labels = await F.locator('.field > span').allTextContents();
   for (const l of ['Task title', 'Description', 'List', 'Priority', 'Date', 'Time', 'Type', 'Project', 'Area', 'Location', 'Status', 'Repeat', 'Tags', 'Subtasks', 'Delegated to', 'Photos', 'AI research chat']) expect(labels).toContain(l);
-  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Anytime', 'Someday', 'Backlog']);
+  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Anytime', 'Someday', 'Backlog', 'Ideas']);
   await expect(F.locator('select[name=status] option')).toHaveText(['Not started', 'In progress', 'Follow-up', 'Paused', 'Done', 'Archive']);
   await expect(F.locator('select[name=priority] option')).toHaveText(['Urgent', 'High', 'Medium', 'Low']);
   await expect(F.locator('select[name=area] option')).toContainText(['Personal', 'Business']);
@@ -44,7 +44,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   await F.locator('input[name=aiChat]').fill('https://claude.ai/chat/abc');
   await press(page, page.locator('#sheet button[type=submit]'));
   const t = (await stored(page)).tasks.find((x) => x.id === 't5');
-  expect(t.list).toBe('anytime');
+  expect(t.list).toBe('inbox');
   expect(t.date).toBe(await todayYmd(page));
   expect(t.notes).toBe('Collect the policy and the passport copy.');
   expect(t.sphere).toBe('sp_wealth_assets');

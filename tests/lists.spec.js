@@ -25,16 +25,20 @@ async function go(page, route) { await page.evaluate((r) => { location.hash = '#
 async function dragTo(page, from, to) {
   await from.scrollIntoViewIfNeeded();
   const a = await from.boundingBox(), b = await to.boundingBox();
-  const sx = a.x + a.width / 2, sy = a.y + a.height / 2, tx = b.x + b.width / 2, ty = b.y + b.height - 10, steps = 16;
+  const sx = a.x + a.width / 2, sy = a.y + a.height / 2, tx = b.x + b.width / 2, ty = b.y + b.height - 10, steps = 16, BOTTOM = true;
   if (test.info().project.name === 'iphone-chromium') {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy }] });
     for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + (tx - sx) * i / steps, y: sy + (ty - sy) * i / steps }] }); await page.waitForTimeout(16); }
+    const c = await to.boundingBox(), cx = c.x + c.width / 2, cy = BOTTOM ? c.y + c.height - 10 : c.y + c.height / 2;
+    for (let i = 1; i <= 4; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx + (cx - tx) * i / 4, y: ty + (cy - ty) * i / 4 }] }); await page.waitForTimeout(30); }
     await page.waitForTimeout(150);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else {
     await page.mouse.move(sx, sy); await page.mouse.down();
     for (let i = 1; i <= steps; i++) { await page.mouse.move(sx + (tx - sx) * i / steps, sy + (ty - sy) * i / steps); await page.waitForTimeout(16); }
+    const c = await to.boundingBox(), cx = c.x + c.width / 2, cy = BOTTOM ? c.y + c.height - 10 : c.y + c.height / 2;
+    for (let i = 1; i <= 4; i++) { await page.mouse.move(tx + (cx - tx) * i / 4, ty + (cy - ty) * i / 4); await page.waitForTimeout(30); }
     await page.waitForTimeout(150); await page.mouse.up();
   }
   await page.waitForTimeout(150);
@@ -53,7 +57,7 @@ async function newList(page, name) {
 
 test('Home: a tile with the count for every list, Follow-up, Delegated, Paused, Done and All; tiles open their list', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   const d = await stored(page);
   const open_ = d.tasks.filter((t) => !t.done);
   await expect(page.locator('.tile[data-tile="list:inbox"] .n')).toHaveText(String(open_.filter((t) => t.list === 'inbox').length));
@@ -72,7 +76,7 @@ test('Lists: create one, it shows on Home, in the menu and on All tasks; drag a 
   await newList(page, 'Errands');
   const id = await listIdByName(page, 'Errands');
   await go(page, 'home');
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Errands', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Ideas', 'Errands', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   await press(page, page.locator('#menuBtn'));
   await expect(page.locator(`#drawer .nav-link[data-go="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -106,7 +110,7 @@ test('All tasks: dragging into Today, Most important and Someday changes the tas
   await dragTo(page, grip(page, 'Pick a CRM for the sales team'), dropZone(page, 'urgent'));
   task = (await stored(page)).tasks.find((x) => x.id === 't6');
   expect(task.priority).toBe('urgent');
-  expect(task.list).toBe('anytime');
+  expect(task.list).toBe('inbox');
   await expect(page.locator('[data-sort-list="all:urgent"] .task-title', { hasText: 'Pick a CRM' })).toHaveCount(1);
   await dragTo(page, grip(page, 'Plan weekend hike route'), dropZone(page, 'someday'));
   expect((await stored(page)).tasks.find((x) => x.id === 't8').list).toBe('someday');

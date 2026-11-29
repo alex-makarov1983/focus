@@ -48,6 +48,11 @@ function nextDate(d: string, rep: string) {
 const isYmd = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseYmd(s).getTime());
 const isTime = (s: unknown) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 function dow(s: string) { return DOW[parseYmd(s).getUTCDay()]; }
+function weekEndOf(s: string) { const wd = (parseYmd(s).getUTCDay() + 6) % 7; return addDays(s, 6 - wd); }
+function monthEndOf(s: string) { const d = parseYmd(s); return ymd(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0))); }
+/** This week = after tomorrow up to Sunday; this month = after this week up to the month's end (as the app). */
+function weekRange(T: string) { return [addDays(T, 2), weekEndOf(T)]; }
+function monthRange(T: string) { const we = weekEndOf(T), tm = addDays(T, 1); return [addDays(we > tm ? we : tm, 1), monthEndOf(T)]; }
 
 /* ---------- data shape ---------- */
 export function normalize(d: Data): Data {
@@ -125,8 +130,9 @@ const task = (d: Data, ref: unknown) => findRef(d.tasks, ref, 'task', 'title', (
 /** Where a task lives: inbox, anytime, someday or one of the user's own lists (id or name). */
 function listRef(d: Data, v: unknown): string {
   const r = low(v);
-  if (r === 'today' || r === 'urgent' || low(byIdIn(d.lists, 'today')?.name) === r || low(byIdIn(d.lists, 'urgent')?.name) === r || r === 'most important')
-    fail('Today and Most important are smart lists: set date (for Today) or priority "urgent" (for Most important) instead of list.');
+  const smart = ['today', 'tomorrow', 'week', 'month', 'urgent'];
+  if (smart.includes(r) || smart.some((id) => low(byIdIn(d.lists, id)?.name) === r) || r === 'most important' || r === 'this week' || r === 'this month')
+    fail('Today, Tomorrow, This week, This month and Most important are smart lists: set the date (or priority "urgent") instead of list. New tasks stay in Inbox.');
   for (const id of ['inbox', 'anytime', 'someday']) if (r === id || low(byIdIn(d.lists, id)?.name) === r) return id;
   return findRef(d.lists.filter((l: any) => !l.builtin && !LIST_DEFAULTS.some((x) => x.id === l.id)), v, 'list', 'name').id;
 }
@@ -184,9 +190,12 @@ function view(d: Data, name: string, c: Ctx, projectRef?: unknown, a: any = {}):
   const open = d.tasks.filter(isOpen), T = c.today;
   switch (name) {
     case 'inbox': return open.filter((t: any) => t.list === 'inbox').sort(byOrder);
-    case 'today': return open.filter((t: any) => t.list === 'anytime' && t.date && t.date <= T).sort(byDate);
+    case 'today': return open.filter((t: any) => t.list !== 'someday' && t.date && t.date <= T).sort(byDate);
+    case 'tomorrow': return open.filter((t: any) => t.list !== 'someday' && t.date === addDays(T, 1)).sort(byDate);
+    case 'this_week': { const r = weekRange(T); return open.filter((t: any) => t.list !== 'someday' && t.date && t.date >= r[0] && t.date <= r[1]).sort(byDate); }
+    case 'this_month': { const r = monthRange(T); return open.filter((t: any) => t.list !== 'someday' && t.date && t.date >= r[0] && t.date <= r[1]).sort(byDate); }
     case 'overdue': return open.filter((t: any) => t.list !== 'someday' && t.date && t.date < T).sort(byDate);
-    case 'upcoming': return open.filter((t: any) => t.list === 'anytime' && t.date && t.date > T).sort(byDate);
+    case 'upcoming': return open.filter((t: any) => t.list !== 'someday' && t.date && t.date > T).sort(byDate);
     case 'anytime': return open.filter((t: any) => t.list === 'anytime' && !t.date && t.status !== 'paused').sort(byOrder);
     case 'someday': return open.filter((t: any) => t.list === 'someday').sort(byOrder);
     case 'waiting': case 'followup': return open.filter((t: any) => t.status === 'followup' || t.status === 'waiting').sort(byOrder);
@@ -207,6 +216,7 @@ function view(d: Data, name: string, c: Ctx, projectRef?: unknown, a: any = {}):
 }
 
 /* ---------- task rules (same as app.js) ---------- */
+function maxOrder(d: Data) { let m = 0; for (const t of d.tasks.concat(d.headings || [])) if (typeof t.order === 'number' && t.order > m) m = t.order; return m; }
 function minOrder(d: Data) { let m = 0; for (const t of d.tasks.concat(d.headings || [])) if (typeof t.order === 'number' && t.order < m) m = t.order; return m; }
 function completeTask(d: Data, t: any, c: Ctx) {
   t.done = true; t.status = 'done'; t.completedAt = c.today;
@@ -261,8 +271,7 @@ function applyTaskFields(d: Data, t: any, a: any, c: Ctx) {
   if (made.length) c.notes = (c.notes || []).concat(`New tag${made.length > 1 ? 's' : ''} created: ${made.join(', ')}.`);
   if (a.deadline != null) t.deadline = !!a.deadline && !!t.date;
   // A dated task in Inbox would not show in Today/Upcoming in the app: move it to Anytime, as the app does.
-  if (a.date && t.list === 'inbox' && a.list == null) t.list = 'anytime';
-  if (a.priority === 'urgent' && t.list === 'inbox' && a.list == null) t.list = 'anytime';
+  // Focus 1.14: new tasks stay in Inbox even with a date or Urgent; the app shows them in Today, Tomorrow… and Most important.
   if (Array.isArray(a.add_subtasks)) t.subtasks = (t.subtasks || []).concat(a.add_subtasks.map((s: unknown) => ({ id: c.uid(), title: str(s, 300), done: false })));
   if (Array.isArray(a.check_subtasks)) for (const ref of a.check_subtasks) findRef(t.subtasks || [], ref, 'subtask').done = true;
   if (Array.isArray(a.uncheck_subtasks)) for (const ref of a.uncheck_subtasks) findRef(t.subtasks || [], ref, 'subtask').done = false;
@@ -313,10 +322,10 @@ const RW = { readOnlyHint: false, destructiveHint: false };
 
 export const TOOLS = [
   { name: 'focus_overview', title: 'Focus: overview', annotations: RO, description: 'Start here. Today\'s date and weekday in the user\'s time zone, overdue tasks, today, inbox, next 7 days, waiting and delegated tasks, habits for today, active projects and areas with their ids.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'focus_list_tasks', title: 'Focus: list tasks', annotations: RO, description: 'List tasks in one view of the app.', inputSchema: { type: 'object', properties: { view: S('Which view', { enum: ['inbox', 'today', 'overdue', 'upcoming', 'anytime', 'someday', 'followup', 'paused', 'urgent', 'deadlines', 'delegated', 'routines', 'logbook', 'archived', 'project', 'list', 'tag', 'status', 'all_open'] }), project: S('Project id or name, for view=project'), list: S('One of the user\'s own lists, for view=list'), tag: S('Tag name, for view=tag'), status: S('Status name, for view=status'), limit: { type: 'integer', description: 'Max tasks (default 60)' } }, required: ['view'] } },
+  { name: 'focus_list_tasks', title: 'Focus: list tasks', annotations: RO, description: 'List tasks in one view of the app.', inputSchema: { type: 'object', properties: { view: S('Which view', { enum: ['inbox', 'today', 'tomorrow', 'this_week', 'this_month', 'overdue', 'upcoming', 'anytime', 'someday', 'followup', 'paused', 'urgent', 'deadlines', 'delegated', 'routines', 'logbook', 'archived', 'project', 'list', 'tag', 'status', 'all_open'] }), project: S('Project id or name, for view=project'), list: S('One of the user\'s own lists, for view=list'), tag: S('Tag name, for view=tag'), status: S('Status name, for view=status'), limit: { type: 'integer', description: 'Max tasks (default 60)' } }, required: ['view'] } },
   { name: 'focus_search', title: 'Focus: search', annotations: RO, description: 'Search everything in Focus by text (tasks, projects, notes, bookmarks, watch/read/listen, purchases, friends, habits, trips, journal, money records). Returns ids for editing. The Safe is never searched.', inputSchema: { type: 'object', properties: { query: S('Text to look for') }, required: ['query'] } },
   { name: 'focus_get', title: 'Focus: get details', annotations: RO, description: 'Full details of one item: task (notes, subtasks), project (notes and its tasks), note (full text), or another item by id.', inputSchema: { type: 'object', properties: { type: S('Item type', { enum: ['task', 'project', 'note', 'bookmark', 'media', 'purchase', 'friend', 'habit', 'money', 'journal'] }), id: S('Item id (or title/name; for journal: date YYYY-MM-DD)') }, required: ['type', 'id'] } },
-  { name: 'focus_create_task', title: 'Focus: create task', annotations: RW, description: 'Create a task. Without a date and list it goes to Inbox; with a date it shows in Today/Upcoming.', inputSchema: { type: 'object', properties: { ...taskProps, status: S('Status id or name: Not started (todo), In progress (doing), Paused, Archive, or the user\'s own statuses'), subtasks: { type: 'array', items: { type: 'string' }, description: 'Checklist items' } }, required: ['title'] } },
+  { name: 'focus_create_task', title: 'Focus: create task', annotations: RW, description: 'Create a task. New tasks go to Inbox (at the bottom); a date makes it show in Today, Tomorrow, This week or This month, priority Urgent in Most important.', inputSchema: { type: 'object', properties: { ...taskProps, status: S('Status id or name: Not started (todo), In progress (doing), Paused, Archive, or the user\'s own statuses'), subtasks: { type: 'array', items: { type: 'string' }, description: 'Checklist items' } }, required: ['title'] } },
   { name: 'focus_update_task', title: 'Focus: update task', annotations: RW, description: 'Change an existing task. Pass only what changes. Use focus_complete_task to mark it done.', inputSchema: { type: 'object', properties: { id: S('Task id (or exact title)'), ...taskProps, status: S('Status id or name: Not started (todo), In progress (doing), Paused, Archive (hides it from lists), or the user\'s own statuses'), add_tags: { type: 'array', items: { type: 'string' }, description: 'Tag names to add (missing ones are created)' }, remove_tags: { type: 'array', items: { type: 'string' } }, append_notes: S('Text to add at the end of the notes'), add_subtasks: { type: 'array', items: { type: 'string' } }, check_subtasks: { type: 'array', items: { type: 'string' }, description: 'Subtask ids or titles to tick' }, uncheck_subtasks: { type: 'array', items: { type: 'string' } } }, required: ['id'] } },
   { name: 'focus_complete_task', title: 'Focus: complete task', annotations: RW, description: 'Mark a task done (a repeating task gets its next copy, as in the app). Set reopen=true to bring a done task back.', inputSchema: { type: 'object', properties: { id: S('Task id (or exact title)'), reopen: { type: 'boolean' } }, required: ['id'] } },
   { name: 'focus_create_note', title: 'Focus: create note', annotations: RW, description: 'Create a note.', inputSchema: { type: 'object', properties: { title: S('Title'), body: S('Text'), project: S('Project id or name (optional)'), type: S('Personal or Business'), life_area: S('Life area name (same list as for tasks)'), pinned: { type: 'boolean' } }, required: ['title'] } },
@@ -370,7 +379,7 @@ function exec(name: string, a: any, d: Data, c: Ctx): Result {
       ].join('\n\n'));
     }
     case 'focus_list_tasks': {
-      const v = oneOf(a.view, ['inbox', 'today', 'overdue', 'upcoming', 'anytime', 'someday', 'followup', 'waiting', 'paused', 'urgent', 'deadlines', 'delegated', 'routines', 'logbook', 'archived', 'project', 'list', 'tag', 'status', 'all_open'], 'view');
+      const v = oneOf(a.view, ['inbox', 'today', 'tomorrow', 'this_week', 'this_month', 'overdue', 'upcoming', 'anytime', 'someday', 'followup', 'waiting', 'paused', 'urgent', 'deadlines', 'delegated', 'routines', 'logbook', 'archived', 'project', 'list', 'tag', 'status', 'all_open'], 'view');
       const lim = Math.max(1, Math.min(200, Number(a.limit) || 60));
       const title = v === 'project' ? 'Project “' + project(d, a.project).name + '”' : v === 'list' ? 'List “' + listName(d, listRef(d, a.list)) + '”' : v === 'tag' ? 'Tag “' + a.tag + '”' : v === 'status' ? 'Status “' + a.status + '”' : (byIdIn(d.lists, v) || {}).name || v;
       return read(block(title, d, view(d, v, c, a.project, a), lim));
@@ -398,6 +407,7 @@ function exec(name: string, a: any, d: Data, c: Ctx): Result {
       if (!str(a.title).trim()) fail('Give the task a title.');
       applyTaskFields(d, t, { ...a, add_subtasks: a.subtasks }, c);
       if (a.status) setStatus(d, t, statusRef(d, a.status), c);
+      if (t.list === 'inbox') t.order = maxOrder(d) + 1; // Inbox: new tasks at the bottom, as in the app
       d.tasks.push(t);
       return ok(`Created: ${taskLine(d, t).slice(2)}`);
     }
