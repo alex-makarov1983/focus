@@ -140,8 +140,8 @@ test('Calendar: drag a task to another day (week), to a day cell (month) and to 
   await press(page, page.locator('.day-cell.today'));
   await drag(page, page.locator('#screen .task', { hasText: 'Approve renovation budget' }).locator('[data-cal-drag]'), page.locator(`.day-cell[data-cal-drop="${other}"]`));
   expect((await stored(page)).tasks.find((t) => t.title === 'Approve renovation budget').date).toBe(other);
-  /* day: into an hour (a tap right after a drop is ignored on purpose, so wait a moment) */
-  await page.waitForTimeout(500);
+  /* day: into an hour (a tap on the very spot of a drop, right after it, is ignored on purpose) */
+  await page.waitForTimeout(700);
   await press(page, page.locator(`.day-cell[data-cal-drop="${other}"]`));
   await press(page, page.locator('.seg [data-act=calView][data-v=day]'));
   await drag(page, page.locator('#screen .task', { hasText: 'Approve renovation budget' }).locator('[data-cal-drag]'), page.locator('.hour[data-cal-time="15:00"]'));

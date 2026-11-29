@@ -7842,12 +7842,17 @@
     t.date = nd; if (tm !== null) t.time = tm;
     save(); render();
     toast('Moved to ' + fmtDate(nd, { full: true, dow: true }) + (tm ? ' ' + tm : ''), 'Undo', function () { var x = task(c.id); if (x) { x.date = snap.date; x.time = snap.time; save(); render(); } });
-    _suppressClick = Date.now();
+    _suppressClick = { t: Date.now(), x: e.clientX, y: e.clientY };
   }
-  var _suppressClick = 0;
+  /* the release of a drag can turn into a click on the day under it; swallow only that one */
+  var _suppressClick = null;
   document.addEventListener('pointerup', function (e) { endCal(e, false); });
   document.addEventListener('pointercancel', function (e) { endCal(e, true); });
-  document.addEventListener('click', function (e) { if (Date.now() - _suppressClick < 400 && e.target.closest && e.target.closest('[data-cal-drop]')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('click', function (e) {
+    var sc = _suppressClick; if (!sc) return;
+    _suppressClick = null;
+    if (Date.now() - sc.t < 600 && Math.abs(e.clientX - sc.x) < 12 && Math.abs(e.clientY - sc.y) < 12) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   /* ---------- Home: one bar for search and the assistant; Today shows date and time; compact ---------- */
   STANDALONE.unshift(['omni-wrap', 'ai', 'Search & assistant']);
