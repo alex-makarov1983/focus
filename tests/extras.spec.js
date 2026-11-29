@@ -130,3 +130,24 @@ test('media: add with just a title, or just a link', async ({ page }) => {
   await expect(page.locator('#sheet input[name=by]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('places visited: world map shows visited countries; completion by region', async ({ page }) => {
+  await open(page, '#/visited', false);
+  await expect(page.locator('.vmap-svg')).toBeVisible();
+  await page.locator('.vm-c[data-id=ID]').dispatchEvent('click');
+  await page.locator('.vm-c[data-id=SG]').dispatchEvent('click');
+  await page.locator('.vm-c[data-id=FR]').dispatchEvent('click');
+  await expect(page.locator('.vm-c.on')).toHaveCount(3);
+  await expect(page.locator('.visit-sum')).toContainText('3 of 200');
+  await expect(page.locator('details[data-region=AS] .vr-n')).toContainText('2 of 50');
+  await expect(page.locator('details[data-region=EU] .vr-n')).toContainText('1 of 46');
+  await expect(page.locator('details[data-region=AF] .vr-n')).toContainText('0 of 54');
+  /* undo the last tap */
+  await press(page, page.locator('#toastBtn'));
+  await expect(page.locator('details[data-region=EU] .vr-n')).toContainText('0 of 46');
+  /* open a region: its countries, visited first */
+  await press(page, page.locator('details[data-region=AS] summary'));
+  await expect(page.locator('details[data-region=AS] .task-title').first()).toContainText('Indonesia');
+  const d = await page.evaluate(() => JSON.parse(localStorage.getItem('focus.data.v1')));
+  expect(Object.keys(d.visited.countries).sort()).toEqual(['ID', 'SG']);
+});

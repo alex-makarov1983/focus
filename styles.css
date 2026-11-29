@@ -1052,3 +1052,25 @@ textarea.task-desc { min-height: 34vh; line-height: 1.5; }
 .hb-hint .link-btn { margin-left: 6px; }
 .section.hb-top { align-items: center; }
 .fc-head h2 { flex: 1; }
+.sphere-hint { display: block; margin-top: 4px; min-height: 0; }
+/* Places visited: map and regions */
+.vmap { padding: 8px 8px 4px; margin-bottom: 12px; overflow: hidden; }
+.vmap-svg { display: block; width: 100%; height: auto; }
+.vm-other { fill: var(--line); opacity: .55; }
+.vm-c { fill: color-mix(in srgb, var(--muted) 28%, var(--card)); stroke: var(--card); stroke-width: .6; cursor: pointer; transition: fill .15s; }
+.vm-c.on { fill: var(--accent); }
+.vm-c:hover { fill: color-mix(in srgb, var(--accent) 55%, var(--card)); }
+.vm-c.on:hover { fill: color-mix(in srgb, var(--accent) 80%, black); }
+.vm-dot { stroke-width: 1.2; }
+.vmap-msg { margin: 6px 4px; text-align: center; }
+.vregion { margin-bottom: 8px; padding: 0; overflow: hidden; }
+.vregion > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; align-items: baseline; }
+.vregion > summary::-webkit-details-marker { display: none; }
+.vregion > summary .vbar { grid-column: 1 / -1; margin-top: 2px; }
+.vr-name { font-weight: 650; }
+.vr-name::before { content: '▸'; display: inline-block; width: 16px; color: var(--muted); transition: transform .15s; }
+.vregion[open] .vr-name::before { transform: rotate(90deg); }
+.vr-n { color: var(--muted); font-size: 13.5px; }
+.vr-n strong { color: var(--ink); }
+.vregion .vlist { border-top: 1px solid var(--line); border-radius: 0; margin: 0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .vm-c, .vr-name::before { transition: none; } }

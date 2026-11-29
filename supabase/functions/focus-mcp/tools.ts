@@ -13,7 +13,8 @@ const STATUS_DEFAULTS = [{ id: 'todo', name: 'Not started', color: 'gray' }, { i
 const PURCHASE_PRIORITIES = ['urgent', 'high', 'medium', 'low'];
 const TAG_DEFAULTS = [{ id: 'moscow', name: 'Moscow', color: 'red' }, { id: 'bali', name: 'Bali', color: 'green' }, { id: 'usa', name: 'USA', color: 'blue' }];
 const PRIORITY_DEFAULTS = [{ id: 'urgent', name: 'Urgent' }, { id: 'high', name: 'High' }, { id: 'medium', name: 'Medium' }, { id: 'low', name: 'Low' }];
-const SPHERE_DEFAULTS = ['Health', 'Security', 'Wealth', 'Family', 'Friends & Relatives', 'Household & Assets management', 'Travel, Leisure & Hobbies', 'Routines', 'Self improvement', 'Recognition', 'Self-realization', 'Betterment'];
+const SPHERE_DEFAULTS: [string, string][] = [['Health & Wellness', 'спорт, фитнес, энергия, сон, питание'], ['Peace of mind & Meaning', 'спокойствие, смысл, позитивное настроение'], ['Love & Family', 'жена, дети'], ['Business & Income', 'дело, доход, вдохновение от работы'], ['Wealth & Assets', 'управление активами, недвижимость, защита, юридическое и налоговое соответствие'], ['Household & Comfort', 'уровень жизни, порядок, хозяйство, делегирование, автоматизация'], ['Friends & Community', 'друзья, нетворкинг, сообщества'], ['Relatives', 'родные, о которых заботишься'], ['Freedom & Joy', 'путешествия, хобби, впечатления'], ['Learning & Self-improvement', 'учёба, навыки, языки, рост'], ['Self-realization, Creation & Recognition', 'реализация, творчество и свои продукты, признание, публичность'], ['Betterment & Legacy', 'отдача, польза, наследие']];
+const AREA_MOVES: Record<string, string> = { sp_health: 'health_wellness', sp_security: 'wealth_assets', sp_wealth: 'wealth_assets', sp_family: 'love_family', sp_friends_relatives: 'friends_community', sp_household_assets_management: 'household_comfort', sp_travel_leisure_hobbies: 'freedom_joy', sp_routines: 'household_comfort', sp_self_improvement: 'learning_self_improvement', sp_recognition: 'self_realization_creation_recognition', sp_self_realization: 'self_realization_creation_recognition', sp_betterment: 'betterment_legacy' };
 const LOCATION_DEFAULTS = ['Online', 'USA', 'Russia', 'Bali'];
 const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const COLORS = ['gray', 'blue', 'green', 'orange', 'red', 'purple', 'teal', 'pink'];
@@ -58,9 +59,19 @@ export function normalize(d: Data): Data {
   if (!Array.isArray(d.statuses) || !d.statuses.length) d.statuses = seed(STATUS_DEFAULTS);
   if (!Array.isArray(d.tags)) d.tags = seed(TAG_DEFAULTS);
   if (!Array.isArray(d.priorities) || !d.priorities.length) d.priorities = seed(PRIORITY_DEFAULTS);
-  if (!Array.isArray(d.spheres)) d.spheres = SPHERE_DEFAULTS.map((n, i) => ({ id: 'sp_' + slug(n), name: n, order: i + 1 }));
-  if (!Array.isArray(d.locations)) d.locations = LOCATION_DEFAULTS.map((n, i) => ({ id: 'lo_' + slug(n), name: n, order: i + 1 }));
+  if (!Array.isArray(d.spheres)) d.spheres = [];
   if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+  if (!d.settings.layout || typeof d.settings.layout !== 'object') d.settings.layout = {};
+  if (!d.settings.layout.v113) {
+    // Focus 1.13 life areas (same move of the 1.11 ones as the app does)
+    const fresh = SPHERE_DEFAULTS.map(([n, desc], i) => { const id = 'sp_' + slug(n), old = byIdIn(d.spheres, id); return Object.assign(old || {}, { id, name: old ? old.name : n, desc: old?.desc || desc, order: i + 1 }); });
+    const keep = d.spheres.filter((x: any) => !AREA_MOVES[x.id] && !fresh.some((f) => f.id === x.id));
+    keep.forEach((x: any, i: number) => { x.order = fresh.length + i + 1; });
+    d.spheres = [...fresh, ...keep];
+    for (const t of [...d.tasks, ...d.notes]) if (t.sphere && AREA_MOVES[t.sphere]) t.sphere = 'sp_' + AREA_MOVES[t.sphere];
+    d.settings.layout.v113 = true;
+  }
+  if (!Array.isArray(d.locations)) d.locations = LOCATION_DEFAULTS.map((n, i) => ({ id: 'lo_' + slug(n), name: n, order: i + 1 }));
   if (!Array.isArray(d.settings.assistants)) d.settings.assistants = ['AI assistant', 'Personal assistant', 'Business assistant'];
   if (!d.statuses.some((x: any) => x.id === 'followup')) d.statuses.push({ id: 'followup', name: 'Follow-up', color: 'purple', builtin: true, order: 2.5 });
   // Focus 1.10 kept Follow-up and Delegated as tags: they are a status and the "Delegated to" field now.
@@ -288,7 +299,7 @@ const taskProps = {
   list: S('inbox (not sorted yet), anytime (active), someday (later/maybe), or the id/name of one of the user\'s own lists. Today and Most important are not lists: use date / priority'),
   project: S('Project id or name; empty string removes the project'),
   type: S('Type: Personal or Business (id or name; used when there is no project)'),
-  life_area: S('Life area: Health, Security, Wealth, Family, Friends & Relatives, Household & Assets management, Travel, Leisure & Hobbies, Routines, Self improvement, Recognition, Self-realization, Betterment, or the user\'s own; empty string clears'),
+  life_area: S('Life area: Health & Wellness (sport, sleep, food), Peace of mind & Meaning, Love & Family (wife, children), Business & Income, Wealth & Assets (assets, real estate, legal and tax), Household & Comfort (home, order, delegation), Friends & Community, Relatives, Freedom & Joy (travel, hobbies), Learning & Self-improvement, Self-realization, Creation & Recognition, Betterment & Legacy, or the user\'s own; empty string clears'),
   location: S('Location: Online, USA, Russia, Bali or the user\'s own; empty string clears'),
   links: { type: 'array', items: { type: 'string' }, description: 'Links for the task (replaces the list)' },
   ai_chat: S('Link to the AI chat where this task was researched'),
@@ -308,8 +319,8 @@ export const TOOLS = [
   { name: 'focus_create_task', title: 'Focus: create task', annotations: RW, description: 'Create a task. Without a date and list it goes to Inbox; with a date it shows in Today/Upcoming.', inputSchema: { type: 'object', properties: { ...taskProps, status: S('Status id or name: Not started (todo), In progress (doing), Paused, Archive, or the user\'s own statuses'), subtasks: { type: 'array', items: { type: 'string' }, description: 'Checklist items' } }, required: ['title'] } },
   { name: 'focus_update_task', title: 'Focus: update task', annotations: RW, description: 'Change an existing task. Pass only what changes. Use focus_complete_task to mark it done.', inputSchema: { type: 'object', properties: { id: S('Task id (or exact title)'), ...taskProps, status: S('Status id or name: Not started (todo), In progress (doing), Paused, Archive (hides it from lists), or the user\'s own statuses'), add_tags: { type: 'array', items: { type: 'string' }, description: 'Tag names to add (missing ones are created)' }, remove_tags: { type: 'array', items: { type: 'string' } }, append_notes: S('Text to add at the end of the notes'), add_subtasks: { type: 'array', items: { type: 'string' } }, check_subtasks: { type: 'array', items: { type: 'string' }, description: 'Subtask ids or titles to tick' }, uncheck_subtasks: { type: 'array', items: { type: 'string' } } }, required: ['id'] } },
   { name: 'focus_complete_task', title: 'Focus: complete task', annotations: RW, description: 'Mark a task done (a repeating task gets its next copy, as in the app). Set reopen=true to bring a done task back.', inputSchema: { type: 'object', properties: { id: S('Task id (or exact title)'), reopen: { type: 'boolean' } }, required: ['id'] } },
-  { name: 'focus_create_note', title: 'Focus: create note', annotations: RW, description: 'Create a note.', inputSchema: { type: 'object', properties: { title: S('Title'), body: S('Text'), project: S('Project id or name (optional)'), pinned: { type: 'boolean' } }, required: ['title'] } },
-  { name: 'focus_update_note', title: 'Focus: update note', annotations: RW, description: 'Change a note: new title, replace the text, or append text at the end.', inputSchema: { type: 'object', properties: { id: S('Note id (or title)'), title: S('New title'), body: S('New full text (replaces)'), append: S('Text to add at the end'), pinned: { type: 'boolean' } }, required: ['id'] } },
+  { name: 'focus_create_note', title: 'Focus: create note', annotations: RW, description: 'Create a note.', inputSchema: { type: 'object', properties: { title: S('Title'), body: S('Text'), project: S('Project id or name (optional)'), type: S('Personal or Business'), life_area: S('Life area name (same list as for tasks)'), pinned: { type: 'boolean' } }, required: ['title'] } },
+  { name: 'focus_update_note', title: 'Focus: update note', annotations: RW, description: 'Change a note: new title, replace the text, append text at the end, type or life area.', inputSchema: { type: 'object', properties: { id: S('Note id (or title)'), title: S('New title'), body: S('New full text (replaces)'), append: S('Text to add at the end'), type: S('Personal or Business'), life_area: S('Life area name; empty string clears'), pinned: { type: 'boolean' } }, required: ['id'] } },
   { name: 'focus_save_project', title: 'Focus: create or update project', annotations: RW, description: 'Create a project (no id) or change one (with id): name, area, status, notes.', inputSchema: { type: 'object', properties: { id: S('Project id or name, to update; omit to create'), name: S('Project name'), area: S('Area id or name'), status: S('Status', { enum: PROJECT_STATUSES }), notes: S('Project notes (replaces)'), append_notes: S('Text to add to the notes') } } },
   { name: 'focus_organize', title: 'Focus: lists, tags, statuses', annotations: RW, description: 'Create or rename one of the user\'s lists, tags or statuses (no deleting: that is done in the app). Omit id to create.', inputSchema: { type: 'object', properties: { kind: S('What', { enum: ['list', 'tag', 'status', 'priority', 'life_area', 'location'] }), id: S('Existing id or name, to rename / recolour'), name: S('New name'), color: S('For tag, status or priority', { enum: COLORS }) }, required: ['kind', 'name'] } },
   { name: 'focus_add_money', title: 'Focus: income or expense', annotations: RW, description: 'Record income or an expense in Money → Income & Expenses.', inputSchema: { type: 'object', properties: { kind: S('Type', { enum: ['expense', 'income'] }), amount: { type: 'number', description: 'Positive amount' }, currency: S('Currency code, e.g. USD, EUR, RUB, IDR'), category: S('Expense: Housing, Family living, Utilities, Transport, Health, Education, Travel, Business, Other. Income: Salary, Business, Rental, Investments, Other'), date: S('YYYY-MM-DD, default today'), note: S('Note'), planned: { type: 'boolean', description: 'Planned rather than actual' } }, required: ['kind', 'amount'] } },
@@ -352,7 +363,7 @@ function exec(name: string, a: any, d: Data, c: Ctx): Result {
         habits,
         'Projects: ' + (projects.length ? projects.map((p: any) => `${p.name} [${p.id}] (${areaName(d, p.area)}, ${p.status || 'active'}, ${d.tasks.filter((t: any) => t.project === p.id && !t.done).length} open)`).join('; ') : 'none'),
         'Types: ' + d.areas.map((x: any) => `${x.name} [${x.id}]`).join(', '),
-        'Life areas: ' + ord(d.spheres).map((x: any) => x.name).join(', ') + '. Locations: ' + ord(d.locations).map((x: any) => x.name).join(', ') + '. Priorities: ' + ord(d.priorities).map((x: any) => x.name).join(', ') + '. Delegated to: ' + d.settings.assistants.join(', ') + '.',
+        'Life areas: ' + ord(d.spheres).map((x: any) => x.name + (x.desc ? ` (${x.desc})` : '')).join(', ') + '. Locations: ' + ord(d.locations).map((x: any) => x.name).join(', ') + '. Priorities: ' + ord(d.priorities).map((x: any) => x.name).join(', ') + '. Delegated to: ' + d.settings.assistants.join(', ') + '.',
         'Lists: ' + ord(d.lists).map((l: any) => l.id === 'today' || l.id === 'urgent' ? `${l.name} (smart: by ${l.id === 'today' ? 'date' : 'priority'})` : `${l.name} [${l.id}] (${d.tasks.filter((t: any) => isOpen(t) && t.list === l.id).length} open)`).join('; '),
         'Statuses: ' + ord(d.statuses).map((x: any) => `${x.name} [${x.id}]`).join(', ') + '. Tags: ' + (d.tags.length ? ord(d.tags).map((x: any) => `#${x.name} (${d.tasks.filter((t: any) => isOpen(t) && hasTag(t, x.id)).length})`).join(', ') : 'none') + '.',
         `Open tasks in total: ${d.tasks.filter(isOpen).length}. Notes: ${d.notes.length}.`,
@@ -407,7 +418,9 @@ function exec(name: string, a: any, d: Data, c: Ctx): Result {
     case 'focus_create_note': {
       const p = a.project ? project(d, a.project) : null;
       const title = str(a.title, 120).trim(); if (!title) fail('Give the note a title.');
-      const n = { id: c.uid(), title, body: str(a.body), area: p ? p.area : '', project: p ? p.id : '', pinned: !!a.pinned, createdAt: c.now, updatedAt: c.now, photos: [], links: [] };
+      const n: any = { id: c.uid(), title, body: str(a.body), area: p ? p.area : '', project: p ? p.id : '', sphere: '', pinned: !!a.pinned, createdAt: c.now, updatedAt: c.now, photos: [], links: [] };
+      if (a.type) n.area = area(d, a.type).id;
+      if (a.life_area) n.sphere = findRef(d.spheres, a.life_area, 'life area', 'name').id;
       d.notes.push(n);
       return ok(`Created note “${n.title}” [${n.id}].`);
     }
@@ -417,6 +430,8 @@ function exec(name: string, a: any, d: Data, c: Ctx): Result {
       if (a.body != null) n.body = str(a.body);
       if (a.append) n.body = (n.body ? n.body + '\n\n' : '') + str(a.append);
       if (a.pinned != null) n.pinned = !!a.pinned;
+      if (a.type != null) n.area = a.type === '' ? '' : area(d, a.type).id;
+      if (a.life_area != null) n.sphere = a.life_area === '' ? '' : findRef(d.spheres, a.life_area, 'life area', 'name').id;
       n.updatedAt = c.now;
       return ok(`Updated note “${n.title}”.`);
     }

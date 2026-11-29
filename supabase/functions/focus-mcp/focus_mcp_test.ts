@@ -154,7 +154,7 @@ Deno.test({ name: 'lists, statuses, tags and the 1.11 task fields', sanitizeReso
   let r = await call('focus_organize', { kind: 'list', name: 'Calls' });
   assertMatch(r.text, /Created list “Calls”/);
   r = await call('focus_create_task', { title: 'Call Aldo', list: 'calls', status: 'Follow-up', tags: ['Bali', 'Berawa'], life_area: 'Household', location: 'bali', priority: 'High', links: ['example.com/lease'], ai_chat: 'https://claude.ai/chat/x' });
-  assertMatch(r.text, /Call Aldo · Calls · high · status: Follow-up · #Bali #Berawa · life area: Household & Assets management · location: Bali/);
+  assertMatch(r.text, /Call Aldo · Calls · high · status: Follow-up · #Bali #Berawa · life area: Household & Comfort · location: Bali/);
   assertMatch(r.text, /New tag created: Berawa/);
   r = await call('focus_create_task', { title: 'Z', list: 'Today' });
   assert(r.isError); assertMatch(r.text, /smart lists/);
@@ -173,13 +173,18 @@ Deno.test({ name: 'lists, statuses, tags and the 1.11 task fields', sanitizeReso
   assertMatch((await call('focus_list_tasks', { view: 'inbox' })).text, /none/);
   assertMatch((await call('focus_list_tasks', { view: 'archived' })).text, /Call bank/);
   assertMatch((await call('focus_organize', { kind: 'location', name: 'Dubai' })).text, /Created location “Dubai”/);
+  r = await call('focus_create_note', { title: 'Lease notes', type: 'Business', life_area: 'Wealth' });
+  assertMatch(r.text, /Created note/);
   const o = (await call('focus_overview')).text;
   assertMatch(o, /Lists: .*Calls \[l_/);
   assertMatch(o, /Locations: Online, USA, Russia, Bali, Dubai/);
   const d = (await row()).data;
   const t = d.tasks.find((x: any) => x.title === 'Call Aldo');
-  assertEquals([t.sphere, t.location, t.links, t.aiChat], ['sp_household_assets_management', '', ['https://example.com/lease'], 'https://claude.ai/chat/x']);
+  assertEquals([t.sphere, t.location, t.links, t.aiChat], ['sp_household_comfort', '', ['https://example.com/lease'], 'https://claude.ai/chat/x']);
   assertEquals(d.tags.map((g: any) => g.name), ['Moscow', 'Bali', 'USA', 'Berawa']);
+  const note = d.notes.find((x: any) => x.title === 'Lease notes');
+  assertEquals([note.area, note.sphere], ['business', 'sp_wealth_assets']);
+  assertEquals(d.spheres.length, 12);
 } });
 
 Deno.test({ name: 'data from Focus 1.10: Follow-up and Delegated tags become a status and the field', sanitizeResources: false, sanitizeOps: false, async fn() {

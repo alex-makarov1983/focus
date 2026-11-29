@@ -7131,7 +7131,8 @@
   };
 
   /* ---------- task form: Type, Area, Location, Links, AI research chat, a long description ---------- */
-  function optionList(arr, cur, none) { return '<option value="">' + esc(none) + '</option>' + ordered(arr).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join(''); }
+  function optionList(arr, cur, none) { return '<option value="">' + esc(none) + '</option>' + ordered(arr).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + (x.desc ? ' title="' + esc(x.desc) + '"' : '') + '>' + esc(x.name) + '</option>'; }).join(''); }
+  function sphereHint(id) { var x = id && db.spheres ? byId(db.spheres, id) : null; return x && x.desc ? x.desc : ''; }
   function linkChips(urls) { return urls.length ? '<div class="link-chips">' + urls.map(function (u) { return '<a class="tiny-btn link-tiny" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(host(u)) + ' ↗</a>'; }).join('') + '</div>' : ''; }
   var _taskForm111 = taskForm;
   taskForm = function (t, ctx) {
@@ -7146,7 +7147,7 @@
     }
     var row = E.project ? E.project.closest('.fields2') : null;
     var sphere = t ? t.sphere || '' : ctx.sphere || '', loc = t ? t.location || '' : ctx.location || '';
-    if (row) row.insertAdjacentHTML('afterend', '<div class="fields2"><label class="field"><span>Area</span><select name="sphere">' + optionList(db.spheres, sphere, 'None') + '</select></label>' +
+    if (row) row.insertAdjacentHTML('afterend', '<div class="fields2"><label class="field"><span>Area</span><select name="sphere">' + optionList(db.spheres, sphere, 'None') + '</select><span class="hint sphere-hint" data-sphere-hint>' + esc(sphereHint(sphere)) + '</span></label>' +
       '<label class="field"><span>Location</span><select name="location">' + optionList(db.locations, loc, 'Any') + '</select></label></div>');
     if (E.notes) {
       var nl = E.notes.closest('label'); if (nl && nl.querySelector('span')) nl.querySelector('span').textContent = 'Description';
@@ -7204,6 +7205,7 @@
     openSheet((x ? 'Edit ' : 'New ') + K.one, '<form data-form="optItem" data-kind="' + kind + '" data-id="' + esc(x ? x.id : '') + '" novalidate>' +
       '<label class="field"><span>Name</span><input name="name" value="' + esc(x ? x.name : '') + '" required maxlength="50" autofocus></label>' +
       (K.color && !builtinColor ? colorSelect(x && x.color) : '') +
+      (kind === 'spheres' ? '<label class="field"><span>What it covers</span><input name="desc" value="' + esc(x && x.desc || '') + '" maxlength="160" placeholder="e.g. sport, sleep, food"></label>' : '') +
       (locked ? '<p class="muted small">The app relies on this one: you can rename it, not delete it.</p>' : '') +
       '<p class="err" id="optErr" role="alert"></p><div class="actions"><button class="btn block" type="submit">Save</button>' +
       (x && !locked ? '<button type="button" class="btn danger block" data-act="deleteOpt" data-kind="' + kind + '" data-id="' + esc(x.id) + '">Delete</button>' : '') + '</div></form>');
@@ -7215,6 +7217,7 @@
     if (!x && arr.some(function (y) { return y.name.toLowerCase() === name.toLowerCase(); })) { $('#optErr').textContent = 'This name already exists.'; return; }
     if (!x) { x = { id: K.prefix + uid(), order: Math.max.apply(null, arr.map(function (y) { return y.order || 0; }).concat([0])) + 1 }; arr.push(x); }
     x.name = name.slice(0, 50); if (form.elements.color) x.color = form.elements.color.value;
+    if (form.elements.desc) x.desc = val(form, 'desc').slice(0, 160);
     syncMeta(); save(); closeSheet(); render(); toast('Saved');
   };
   actions.newOpt = function (el) { optForm(el.dataset.kind, null); };
@@ -7264,13 +7267,13 @@
       return section(title, arr.length, '<button class="link-btn" data-act="newOpt" data-kind="' + kind + '">+ New</button>') + (hint ? '<p class="muted small st-hint">' + hint + '</p>' : '') +
         (arr.length ? sortList(kind, kind, arr.map(function (x) {
           var n = db.tasks.filter(function (t) { return !t.done && t[K.field] === x.id; }).length;
-          return sortItem(x.id, x.name, '<div class="st-row">' + (K.color ? dot(x.color || ({ urgent: 'red', high: 'orange', medium: 'blue', low: 'gray' }[x.id])) : '') + '<span class="st-name">' + esc(x.name) + '<span class="muted small">' + plural(n, 'open task') + '</span></span>' + '<button type="button" class="tiny-btn" data-act="editOpt" data-kind="' + kind + '" data-id="' + esc(x.id) + '">Edit</button></div>');
+          return sortItem(x.id, x.name, '<div class="st-row">' + (K.color ? dot(x.color || ({ urgent: 'red', high: 'orange', medium: 'blue', low: 'gray' }[x.id])) : '') + '<span class="st-name">' + esc(x.name) + '<span class="muted small">' + (x.desc ? esc(x.desc) + ' · ' : '') + plural(n, 'open task') + '</span></span>' + '<button type="button" class="tiny-btn" data-act="editOpt" data-kind="' + kind + '" data-id="' + esc(x.id) + '">Edit</button></div>');
         }).join(''), 'list st-list') : '<div class="empty">Nothing yet.</div>');
     }
     add += optSection('priorities', 'Priorities', 'Urgent fills Most important; Medium is the default for new tasks.');
     add += section('Types', db.areas.length, '<button class="link-btn" data-act="newArea">+ New</button>') + '<p class="muted small st-hint">Personal or Business. Every project belongs to one type.</p>' +
       '<div class="list st-list">' + areasList().map(function (a) { return '<div class="st-row" style="padding-left:12px">' + ICON.folder + '<span class="st-name">' + esc(a[1]) + '<span class="muted small">' + plural(db.projects.filter(function (p) { return p.area === a[0]; }).length, 'project') + '</span></span><button type="button" class="tiny-btn" data-act="editArea" data-id="' + esc(a[0]) + '">Edit</button></div>'; }).join('') + '</div>';
-    add += optSection('spheres', 'Areas', 'Life areas: Health, Wealth, Family…');
+    add += optSection('spheres', 'Areas', 'Life areas for tasks and notes.');
     add += optSection('locations', 'Locations', 'Where a task can be done.');
     var A = db.settings.assistants;
     add += section('Delegated to', A.length, '<button class="link-btn" data-act="newAssistant">+ New</button>') +
@@ -7324,7 +7327,7 @@
   if (db) syncMeta(db);
 
   /* ================= v1.12: Home sections fold and move; Today 5, Most important 10 more, no repeats ================= */
-  APP_VERSION = '1.12.0';
+  APP_VERSION = '1.12.0'; /* 1.13 is set below */
   var HOME_FOCUS_N = 5, HOME_IMPORTANT_N = 10;
   ICON.fold = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -7426,6 +7429,121 @@
   };
   actions.resetHome = function () { delete db.settings.layout.homeOrder; delete db.settings.layout.homeFolded; saved(); toast('Home reset'); };
 
+  /* ================= v1.13: new life areas with what each covers; notes get Type and Area too ================= */
+  APP_VERSION = '1.13.0';
+  var AREAS_113 = [
+    ['Health & Wellness', 'спорт, фитнес, энергия, сон, питание'],
+    ['Peace of mind & Meaning', 'спокойствие, смысл, позитивное настроение'],
+    ['Love & Family', 'жена, дети'],
+    ['Business & Income', 'дело, доход, вдохновение от работы'],
+    ['Wealth & Assets', 'управление активами, недвижимость, защита, юридическое и налоговое соответствие'],
+    ['Household & Comfort', 'уровень жизни, порядок, хозяйство, делегирование, автоматизация'],
+    ['Friends & Community', 'друзья, нетворкинг, сообщества'],
+    ['Relatives', 'родные, о которых заботишься'],
+    ['Freedom & Joy', 'путешествия, хобби, впечатления'],
+    ['Learning & Self-improvement', 'учёба, навыки, языки, рост'],
+    ['Self-realization, Creation & Recognition', 'реализация, творчество и свои продукты, признание, публичность'],
+    ['Betterment & Legacy', 'отдача, польза, наследие']
+  ];
+  /* the 1.11 areas, and where their tasks and notes go */
+  var AREA_MOVES = { sp_health: 'health_wellness', sp_security: 'wealth_assets', sp_wealth: 'wealth_assets', sp_family: 'love_family', sp_friends_relatives: 'friends_community', sp_household_assets_management: 'household_comfort', sp_travel_leisure_hobbies: 'freedom_joy', sp_routines: 'household_comfort', sp_self_improvement: 'learning_self_improvement', sp_recognition: 'self_realization_creation_recognition', sp_self_realization: 'self_realization_creation_recognition', sp_betterment: 'betterment_legacy' };
+  SPHERE_DEFAULTS.length = 0; AREAS_113.forEach(function (a) { SPHERE_DEFAULTS.push(a[0]); });
+  var _normalize113 = normalize;
+  normalize = function (d) {
+    d = _normalize113(d);
+    var L = d.settings.layout;
+    if (!L.v113) {
+      var fresh = AREAS_113.map(function (a, i) { var id = 'sp_' + slug(a[0]), old = byId(d.spheres, id); return Object.assign(old || {}, { id: id, name: old ? old.name : a[0], desc: old && old.desc ? old.desc : a[1], order: i + 1 }); });
+      var keep = d.spheres.filter(function (x) { return !AREA_MOVES[x.id] && !fresh.some(function (f) { return f.id === x.id; }); });
+      keep.forEach(function (x, i) { x.order = fresh.length + i + 1; });
+      d.spheres = fresh.concat(keep);
+      d.tasks.concat(d.notes).forEach(function (t) { if (t.sphere && AREA_MOVES[t.sphere]) t.sphere = 'sp_' + AREA_MOVES[t.sphere]; });
+      L.v113 = true;
+    }
+    d.notes.forEach(function (n) { if (typeof n.sphere !== 'string' || (n.sphere && !byId(d.spheres, n.sphere))) n.sphere = ''; });
+    return d;
+  };
+  /* notes: Type (Personal / Business) and Area under the text, saved as you pick them */
+  var _note113 = screens.note;
+  screens.note = function (id) {
+    var h = _note113(id), n = byId(db.notes, id); if (!n) return h;
+    h = h.replace('<select data-note-field="area" aria-label="Area"><option value="">No area</option>', '<select data-note-field="area" aria-label="Type"><option value="">No type</option>');
+    var sp = '<select data-note-field="sphere" aria-label="Area">' + optionList(db.spheres, n.sphere || '', 'No area') + '</select>';
+    return h.replace('<select data-note-field="project"', sp + '<select data-note-field="project"');
+  };
+  /* the hint under Area follows the choice */
+  document.addEventListener('change', function (e) {
+    var el = e.target; if (!el || el.name !== 'sphere') return;
+    var hint = el.parentNode && el.parentNode.querySelector('[data-sphere-hint]'); if (hint) hint.textContent = sphereHint(el.value);
+  });
+  if (db) syncMeta(db);
+
+  /* ---------- Places visited: world map and completion by region ---------- */
+  var REGIONS = [['EU', 'Europe'], ['AS', 'Asia'], ['NA', 'North & Central America'], ['SA', 'South America'], ['AF', 'Africa'], ['OC', 'Oceania']];
+  ui.world = null; ui.worldErr = false; ui.vOpen = {};
+  function loadWorld() {
+    if (ui.world || ui.worldBusy) return;
+    ui.worldBusy = true;
+    fetch('data/world.json?v=' + APP_VERSION).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (w) { ui.world = w; ui.worldBusy = false; if (ui.route.name === 'visited') render(); })
+      .catch(function () { ui.worldErr = true; ui.worldBusy = false; if (ui.route.name === 'visited') render(); });
+  }
+  function worldMapHtml(V) {
+    var W = ui.world;
+    if (!W) { loadWorld(); return '<div class="vmap card"><p class="muted small vmap-msg">' + (ui.worldErr ? 'The map opens when you are online the first time.' : 'Loading the map…') + '</p></div>'; }
+    var svg = '<svg class="vmap-svg" viewBox="0 0 ' + W.w + ' ' + W.h + '" role="img" aria-label="World map: ' + Object.keys(V).length + ' countries visited">' +
+      '<path class="vm-other" d="' + W.other + '"/>';
+    Object.keys(W.shapes).forEach(function (c) {
+      svg += '<path class="vm-c' + (V[c] ? ' on' : '') + '" d="' + W.shapes[c] + '" data-act="mapCountry" data-id="' + c + '"><title>' + esc(countryName(c)) + (V[c] ? ' · visited' : '') + '</title></path>';
+    });
+    Object.keys(W.dots).forEach(function (c) {
+      var p = W.dots[c];
+      svg += '<circle class="vm-c vm-dot' + (V[c] ? ' on' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" data-act="mapCountry" data-id="' + c + '"><title>' + esc(countryName(c)) + (V[c] ? ' · visited' : '') + '</title></circle>';
+    });
+    return '<div class="vmap card">' + svg + '</svg><p class="muted small vmap-msg">Tap a country to mark it visited.</p></div>';
+  }
+  function regionsHtml(V, rowFn) {
+    var W = ui.world; if (!W) return '';
+    var all = COUNTRY_CODES.map(function (c) { return { key: c, name: countryName(c), icon: flag(c), cont: W.cont[c] || 'AS' }; });
+    return section('By region') + REGIONS.map(function (R) {
+      var xs = all.filter(function (x) { return x.cont === R[0]; }).sort(function (a, b) { return (V[b.key] ? 1 : 0) - (V[a.key] ? 1 : 0) || a.name.localeCompare(b.name); });
+      var n = xs.filter(function (x) { return V[x.key]; }).length, pct = xs.length ? Math.round(100 * n / xs.length) : 0;
+      return '<details class="vregion card" data-region="' + R[0] + '"' + (ui.vOpen[R[0]] ? ' open' : '') + '><summary><span class="vr-name">' + esc(R[1]) + '</span><span class="vr-n"><strong>' + n + '</strong> of ' + xs.length + ' · ' + pct + '%</span><span class="vbar"><i style="width:' + pct + '%"></i></span></summary>' +
+        '<div class="list vlist">' + xs.map(rowFn).join('') + '</div></details>';
+    }).join('');
+  }
+  var _visited113 = screens.visited;
+  screens.visited = function () {
+    var h = _visited113();
+    if (ui.visitedTab !== 'countries') return h;
+    var V = db.visited.countries;
+    function row(r) { var on = !!V[r.key]; return '<div data-vname="' + esc(r.name.toLowerCase()) + '">' + checkRow(on, 'visitToggle', r.key, (on ? 'Unmark ' : 'Mark visited: ') + r.name, '<span class="task-body"><span class="task-title">' + r.icon + ' ' + esc(r.name) + '</span>' + (on && V[r.key] !== true ? '<span class="meta"><span>' + esc(fmtDate(V[r.key], { full: true })) + '</span></span>' : '') + '</span>') + '</div>'; }
+    /* map after the summary; regions replace the long flat lists once the map data is here */
+    var i = h.indexOf('<input class="input search"');
+    var top = h.slice(0, i), filter = h.slice(i, h.indexOf('>', i) + 1);
+    if (!ui.world) return top + worldMapHtml(V) + h.slice(i);
+    return top + worldMapHtml(V) + filter + regionsHtml(V, row);
+  };
+  actions.mapCountry = function (el) {
+    var c = el.dataset.id, V = db.visited.countries, was = V[c];
+    if (was) delete V[c]; else V[c] = today();
+    save(); render();
+    toast((was ? 'Unmarked ' : 'Visited: ') + countryName(c), 'Undo', function () { if (was) V[c] = was; else delete V[c]; save(); render(); });
+  };
+  document.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d || !d.classList || !d.classList.contains('vregion')) return;
+    if (!d.closest('#screen') || document.querySelector('#screen [data-vfilter]') && document.querySelector('#screen [data-vfilter]').value.trim()) return;
+    ui.vOpen[d.dataset.region] = d.open;
+  }, true);
+  document.addEventListener('input', function (e) {
+    if (!e.target.hasAttribute || !e.target.hasAttribute('data-vfilter')) return;
+    var q = e.target.value.trim().toLowerCase();
+    $all('#screen .vregion').forEach(function (d) {
+      if (!q) { d.hidden = false; d.open = !!ui.vOpen[d.dataset.region]; return; }
+      var any = $all('[data-vname]', d).some(function (r) { return !r.hidden; });
+      d.hidden = !any; d.open = any;
+    });
+  });
   /* ================= boot ================= */
   function boot() {
     sheetWrap = $('#sheetWrap'); sheetEl = $('#sheet');

@@ -26,7 +26,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   await expect(F.locator('select[name=status] option')).toHaveText(['Not started', 'In progress', 'Follow-up', 'Paused', 'Done', 'Archive']);
   await expect(F.locator('select[name=priority] option')).toHaveText(['Urgent', 'High', 'Medium', 'Low']);
   await expect(F.locator('select[name=area] option')).toContainText(['Personal', 'Business']);
-  await expect(F.locator('select[name=sphere] option')).toContainText(['Health', 'Security', 'Wealth', 'Family', 'Friends & Relatives', 'Household & Assets management', 'Travel, Leisure & Hobbies', 'Routines', 'Self improvement', 'Recognition', 'Self-realization', 'Betterment']);
+  await expect(F.locator('select[name=sphere] option')).toHaveText(['None', 'Health & Wellness', 'Peace of mind & Meaning', 'Love & Family', 'Business & Income', 'Wealth & Assets', 'Household & Comfort', 'Friends & Community', 'Relatives', 'Freedom & Joy', 'Learning & Self-improvement', 'Self-realization, Creation & Recognition', 'Betterment & Legacy']);
   await expect(F.locator('select[name=location] option')).toHaveText(['Any', 'Online', 'USA', 'Russia', 'Bali']);
   await expect(F.locator('select[name=delegatedTo] option')).toContainText(['AI assistant', 'Personal assistant', 'Business assistant']);
   await expect(F.locator('.tag-chip')).toHaveText(['Moscow', 'Bali', 'USA']);
@@ -34,7 +34,8 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   expect(desc.height).toBeGreaterThan(200);
   await F.locator('textarea[name=notes]').fill('Collect the policy and the passport copy.');
   await F.locator('select[name=list]').selectOption('_today');
-  await F.locator('select[name=sphere]').selectOption({ label: 'Security' });
+  await F.locator('select[name=sphere]').selectOption({ label: 'Wealth & Assets' });
+  await expect(F.locator('[data-sphere-hint]')).toContainText('недвижимость');
   await F.locator('select[name=location]').selectOption({ label: 'Bali' });
   await F.locator('select[name=status]').selectOption('doing');
   await F.locator('select[name=delegatedTo]').selectOption('Personal assistant');
@@ -46,7 +47,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   expect(t.list).toBe('anytime');
   expect(t.date).toBe(await todayYmd(page));
   expect(t.notes).toBe('Collect the policy and the passport copy.');
-  expect(t.sphere).toBe('sp_security');
+  expect(t.sphere).toBe('sp_wealth_assets');
   expect(t.location).toBe('lo_bali');
   expect(t.status).toBe('doing');
   expect(t.delegatedTo).toBe('Personal assistant');
@@ -56,7 +57,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   await go(page, 'today');
   const row = page.locator('#screen .task', { hasText: 'Renew insurance documents' });
   await expect(row).toContainText('📍 Bali');
-  await expect(row).toContainText('Security');
+  await expect(row).toContainText('Wealth & Assets');
   await press(page, row.locator('.task-body'));
   await expect(page.locator('#sheet a', { hasText: 'Open the AI chat' })).toHaveAttribute('href', 'https://claude.ai/chat/abc');
   expect(errors).toEqual([]);
@@ -123,4 +124,31 @@ test('Settings: “What Focus can do” shows the feature description; Types in 
   await expect(page.locator('#screen .doc strong').first()).toBeVisible();
   await go(page, 'areas');
   await expect(h1(page)).toHaveText('Types');
+});
+
+test('Areas from 1.11 move to the new ones; notes have Type and Area', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('focus.data.v1'));
+    d.spheres = [['Health', 'sp_health'], ['Security', 'sp_security'], ['Routines', 'sp_routines'], ['Sport', 'sp_x1']].map(([name, id], i) => ({ id, name, order: i + 1 }));
+    d.tasks.find((t) => t.id === 't1').sphere = 'sp_security';
+    d.tasks.find((t) => t.id === 't2').sphere = 'sp_x1';
+    delete d.settings.layout.v113;
+    localStorage.setItem('focus.data.v1', JSON.stringify(d));
+  });
+  await page.goto('index.html#/structure'); await page.waitForSelector('html[data-ready="1"]');
+  let d = await stored(page);
+  expect(d.spheres.map((x) => x.name)).toEqual(['Health & Wellness', 'Peace of mind & Meaning', 'Love & Family', 'Business & Income', 'Wealth & Assets', 'Household & Comfort', 'Friends & Community', 'Relatives', 'Freedom & Joy', 'Learning & Self-improvement', 'Self-realization, Creation & Recognition', 'Betterment & Legacy', 'Sport']);
+  expect(d.tasks.find((t) => t.id === 't1').sphere).toBe('sp_wealth_assets');
+  expect(d.tasks.find((t) => t.id === 't2').sphere).toBe('sp_x1');
+  await expect(page.locator('[data-sort-list=spheres] .st-name', { hasText: 'Relatives' })).toContainText('родные, о которых заботишься');
+  /* a note: Type and Area */
+  const nid = d.notes[0].id;
+  await page.evaluate((id) => { location.hash = '#/note/' + id; }, nid);
+  await expect(page.locator('select[data-note-field=area] option').first()).toHaveText('No type');
+  await page.locator('select[data-note-field=area]').selectOption('business');
+  await page.locator('select[data-note-field=sphere]').selectOption({ label: 'Business & Income' });
+  d = await stored(page);
+  const n = d.notes.find((x) => x.id === nid);
+  expect([n.area, n.sphere]).toEqual(['business', 'sp_business_income']);
 });

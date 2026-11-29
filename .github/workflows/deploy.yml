@@ -50,7 +50,7 @@ jobs:
       - name: Collect app files only (no tests, no node_modules)
         run: |
           mkdir _site
-          cp -r index.html styles.css app.js sw.js manifest.webmanifest .nojekyll icons _site/
+          cp -r index.html styles.css app.js sw.js manifest.webmanifest .nojekyll icons docs data _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
