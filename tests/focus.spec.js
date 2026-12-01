@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 
 const SCREENS = ['Home', 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'Calendar', 'Kanban',
-  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'Most important & Urgent', 'Follow-up', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Regular routines', 'AI assistant', 'All tasks'];
+  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'Most important & Urgent', 'Follow-up', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Repeating tasks', 'AI assistant', 'All tasks'];
 
 /** Tap on touch devices, click elsewhere — exercises the same path a finger uses on iPhone. */
 async function press(page, locator) {
@@ -1240,7 +1240,7 @@ test('Search everything from the top: finds projects and tasks and opens them', 
 
 test('Regular routines: lists repeating tasks by frequency and adds new ones', async ({ page }) => {
   await open(page);
-  await viaMenu(page, 'Regular routines');
+  await viaMenu(page, 'Repeating tasks');
   await page.locator('.routine-add .qa-in').fill('Pay villa rent');
   await page.locator('.routine-add select').selectOption('monthly');
   await page.locator('.routine-add .qa-in').press('Enter');
