@@ -1372,3 +1372,13 @@ details.more-fields[open] > summary::before { content: '▾ '; }
 .bal-mini { display: flex; gap: 14px; align-items: center; width: 100%; margin-bottom: 8px; border: 1px solid var(--line); font: inherit; color: var(--ink); text-align: left; flex-wrap: wrap; }
 .bal-mini .link-btn { margin-left: auto; min-height: 0; padding: 0; }
 .bal-coach .btn { margin-top: 8px; }
+
+/* ===== v1.19: Trash and Backups ===== */
+.trash-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 14px; min-height: 52px; }
+.list > .trash-row + .trash-row { border-top: 1px solid var(--line); }
+.trash-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trash-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-row .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.trash-row .icon-btn { width: 36px; height: 36px; flex: 0 0 auto; }
+.trash-row .icon-btn svg { width: 16px; height: 16px; }
+.st-link span svg { flex: 0 0 auto; }

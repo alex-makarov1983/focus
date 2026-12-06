@@ -6,12 +6,12 @@ const BASE = 'https://supabase.test';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFTEMBQkAOz0/wa5LZ1wAAAAASUVORK5CYII=', 'base64');
 
 function fakeSupabase() {
-  const users = {}, tokens = {}, rows = {}, files = {}, codes = {};
+  const users = {}, tokens = {}, rows = {}, files = {}, codes = {}, backups = {};
   let n = 0;
   const issue = (u) => { const t = 'tok' + (++n); tokens[t] = u.id; return { access_token: t, refresh_token: 'r' + t, expires_in: 3600, user: { id: u.id, email: u.email } }; };
   const who = (req) => tokens[(req.headers()['authorization'] || '').replace('Bearer ', '')];
   return {
-    rows, codes, users,
+    rows, codes, users, backups,
     mint(email) { return issue(users[email]); },
     async install(context) {
       await context.route(BASE + '/**', async (route) => {
@@ -36,7 +36,14 @@ function fakeSupabase() {
           const b = req.postDataJSON(), cur = rows[uid];
           if (!cur) { rows[uid] = { data: b.p_data, vault: b.p_vault, version: 1 }; return json(200, [{ new_version: 1, conflict: false, remote_data: null, remote_vault: null }]); }
           if (cur.version !== b.p_base) return json(200, [{ new_version: cur.version, conflict: true, remote_data: cur.data, remote_vault: cur.vault }]);
+          /* like the server trigger: the day's backup is the state before its first change */
+          const day = new Date().toISOString().slice(0, 10), bk = backups[uid] = backups[uid] || {};
+          if (!bk[day] && JSON.stringify(cur.data) !== JSON.stringify(b.p_data)) bk[day] = { day, data: cur.data, version: cur.version, created_at: new Date().toISOString() };
           cur.data = b.p_data; cur.vault = b.p_vault; cur.version++; return json(200, [{ new_version: cur.version, conflict: false, remote_data: null, remote_vault: null }]);
+        }
+        if (p === '/rest/v1/focus_backups' && m === 'GET') {
+          const day = (url.searchParams.get('day') || '').replace('eq.', ''), list = Object.values(backups[uid] || {}).filter((x) => !day || x.day === day);
+          return json(200, list.map((x) => (url.searchParams.get('select') === 'data' ? { data: x.data } : { day: x.day, created_at: x.created_at, version: x.version })));
         }
         if (p.startsWith('/storage/v1/object/')) {
           const key = p.replace('/storage/v1/object/authenticated/', '').replace('/storage/v1/object/', '');
@@ -311,5 +318,28 @@ test('lock: Face ID unlocks (platform authenticator)', async ({ browser, browser
   await reload(A.page);
   await A.page.locator('#appLock [data-lock=face]').click();
   await expect(A.page.locator('#appLock')).toHaveCount(0);
+  await A.context.close();
+});
+
+test('cloud: a daily backup keeps the state before the first change of the day, and restores it', async ({ browser }) => {
+  const sb = fakeSupabase();
+  const A = await device(browser, sb);
+  A.page.on('dialog', (d) => d.accept());
+  await signIn(A.page, 'up');
+  await addTask(A.page, 'Kept in the backup');
+  await syncNow(A.page);
+  /* yesterday's state: as if today's first change had not happened yet */
+  sb.backups['u-0'] = {};
+  await addTask(A.page, 'Added later');
+  await syncNow(A.page);
+  await A.page.evaluate(() => { location.hash = '#/backups'; });
+  const row = A.page.locator('.trash-row', { hasText: 'As it was before' });
+  await expect(row).toHaveCount(1);
+  await row.locator('[data-act=restoreCloud]').click();
+  await A.page.evaluate(() => { location.hash = '#/inbox'; });
+  await expect(A.page.locator('#screen .task-title', { hasText: 'Kept in the backup' })).toHaveCount(1);
+  await expect(A.page.locator('#screen .task-title', { hasText: 'Added later' })).toHaveCount(0);
+  await syncNow(A.page);
+  expect(sb.rows['u-0'].data.tasks.map((t) => t.title)).not.toContain('Added later');
   await A.context.close();
 });
