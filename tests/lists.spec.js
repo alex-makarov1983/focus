@@ -57,7 +57,7 @@ async function newList(page, name) {
 
 test('Home: a tile with the count for every list, Follow-up, Delegated, Paused, Done and All; tiles open their list', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Now', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   const d = await stored(page);
   const open_ = d.tasks.filter((t) => !t.done);
   await expect(page.locator('.tile[data-tile="list:inbox"] .n')).toHaveText(String(open_.filter((t) => t.list === 'inbox').length));
@@ -76,7 +76,7 @@ test('Lists: create one, it shows on Home, in the menu and on All tasks; drag a 
   await newList(page, 'Errands');
   const id = await listIdByName(page, 'Errands');
   await go(page, 'home');
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Ideas', 'Errands', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Now', 'Backlog', 'Ideas', 'Errands', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   await press(page, page.locator('#menuBtn'));
   await expect(page.locator(`#drawer .nav-link[data-go="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -215,6 +215,7 @@ test('Tags: Moscow, Bali and USA to start; create a tag, put it on a task, open 
   await expect(page.locator('#screen .task', { hasText: 'Pick a CRM' }).locator('.chip.tg')).toHaveText(['#Bali', '#Betterplace']);
   expect((await stored(page)).tasks.find((t) => t.id === 't6').tags).toEqual(['bali', g.id]);
   await press(page, page.locator('#menuBtn'));
+  if (await page.locator('#drawer .menu-more').isHidden()) await press(page, page.locator('#drawer [data-act=menuMore]'));
   await press(page, page.locator(`#drawer .nav-link[data-go="tag_${g.id}"]`));
   await expect(h1(page)).toHaveText('Betterplace');
   await expect(page.locator('#screen .task-title')).toHaveText(['Pick a CRM for the sales team']);

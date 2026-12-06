@@ -151,7 +151,7 @@ test('Calendar: drag a task to another day (week), to a day cell (month) and to 
 
 test('Home: one bar for search and the assistant; Today shows date and time; EUR→RUB; converter', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'ai');
+  await expect(page.locator('.hblock[data-hb=ai] .omni')).toHaveCount(1);
   await expect(page.locator('.home-search')).toHaveCount(0);
   await expect(page.locator('#fcNow')).toHaveText(/\w{3}, .+ · \d\d:\d\d/);
   await expect(page.locator('#wEurRub')).toHaveText('103.70');

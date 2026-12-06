@@ -26,7 +26,10 @@ const h1 = (page) => page.locator('#screen h1').first();
 async function viaMenu(page, title) {
   await press(page, page.locator('#menuBtn'));
   await expect(page.locator('#drawer')).toHaveClass(/on/);
-  await press(page, page.locator('#drawer .nav-link', { hasText: new RegExp('^' + title.replace(/[&]/g, '\\&') + '\\d*$') }));
+  const link = page.locator('#drawer .nav-link', { hasText: new RegExp('^' + title.replace(/[&]/g, '\\&') + '\\d*$') });
+  /* 1.16: sections other than the everyday ones sit under “All sections” */
+  if (!(await link.isVisible()) && await page.locator('#drawer .menu-more').isHidden()) await press(page, page.locator('#drawer [data-act=menuMore]'));
+  await press(page, link);
   await expect(page.locator('#drawer')).not.toHaveClass(/on/);
 }
 async function stored(page) { return page.evaluate(() => JSON.parse(localStorage.getItem('focus.data.v1'))); }
@@ -383,7 +386,7 @@ test('Home: 4 city clocks, USDT/RUB, BTC, weather and traffic where you are, qui
   await expect(page.locator('#wTemp').locator('xpath=..')).toContainText('Bali');
   await expect(page.locator('a.widget[href*="google.com/maps/@-8.6500,115.2200"]')).toHaveCount(1);
   await expect(page.locator('a.widget[href*="google.com/maps"]')).toContainText('Bali');
-  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Now', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   await expect(page.locator('#screen')).not.toContainText('Waiting on others');
   await press(page, page.locator('.tile', { hasText: 'Most important' }));
   await expect(h1(page)).toHaveText('Most important & Urgent');
@@ -932,7 +935,8 @@ test('Menu: grouped and collapsible, areas with their projects, Inbox count on t
   await open(page);
   await expect(page.locator('#tabInboxN')).toBeVisible();
   await press(page, page.locator('#menuBtn'));
-  await expect(page.locator('#drawer .group-btn')).toHaveText(['Tasks', 'Views', 'Types & projects', 'Areas', 'Life', 'Knowledge', 'Vault', 'Money', 'App']);
+  await press(page, page.locator('#drawer [data-act=menuMore]'));
+  await expect(page.locator('#drawer .group-btn')).toHaveText(['All sections', 'Tasks', 'Views', 'Types & projects', 'Areas', 'Life', 'Knowledge', 'Vault', 'Money', 'App']);
   await expect(page.locator('#drawer .nav-proj.child', { hasText: 'Home renovation' })).toHaveCount(1);
   await press(page, page.locator('#drawer .group-btn', { hasText: 'Life' }));
   await expect(page.locator('#drawer .nav-link[data-go=habits]')).toHaveCount(0);
@@ -949,8 +953,9 @@ test('Menu: grouped and collapsible, areas with their projects, Inbox count on t
 test('Home: focus first, priorities, habits and How was today at the bottom; money hidden until Show', async ({ page }) => {
   await open(page);
   const order = await page.evaluate(() => Array.from(document.querySelectorAll('#screen .focus-card h2, #screen .section h2')).map((h) => h.firstChild.textContent));
-  expect(order[0]).toBe('Today’s focus');
-  expect(order.slice(-3)).toEqual(['My priorities', 'Habits today', 'How was today?']);
+  expect(order[0]).toBe('Now'); /* 1.16: Now, Add task, Past due, … Today’s focus */
+  expect(order.indexOf('Today’s focus')).toBeLessThan(order.indexOf('Time left'));
+  expect(order.slice(-4)).toEqual(['My priorities', 'Habits today', 'How was today?', 'Free text']);
   await expect(page.locator('.money-card .masked').first()).toHaveText('•••••');
   await press(page, page.locator('[data-act=toggleMoney]'));
   await expect(page.locator('.money-card .masked')).toHaveCount(0);

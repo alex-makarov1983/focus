@@ -118,7 +118,7 @@ test('Menu: Edit mode reorders groups and keeps the order; Repeating tasks is in
   await page.evaluate((g) => { const d = JSON.parse(localStorage.getItem('focus.data.v1')); d.settings.layout.menuOrder = { groups: [g[1], g[0]] }; localStorage.setItem('focus.data.v1', JSON.stringify(d)); }, groups);
   await page.reload(); await page.waitForSelector('html[data-ready="1"]');
   await page.locator('#menuBtn').click();
-  const order = await page.locator('#drawerNav .group-btn').evaluateAll((els) => els.map((e) => e.dataset.g));
+  const order = await page.locator('#drawerNav .group-btn[data-g]').evaluateAll((els) => els.map((e) => e.dataset.g));
   expect(order[0]).toBe(groups[1]);
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveClass(/compact/);

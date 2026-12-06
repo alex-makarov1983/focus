@@ -39,7 +39,7 @@ test('Home: Today shows five tasks, Most important the next ten urgent ones, no 
   const today = await page.locator('.fc-title').allTextContents();
   const imp = await page.locator('[data-hb=important] .task-title').allTextContents();
   expect(today).toHaveLength(5);
-  expect(imp).toHaveLength(10);
+  expect(imp).toHaveLength(5);
   expect(imp.filter((x) => today.includes(x))).toEqual([]);
   await expect(page.locator('[data-hb=important] .section [data-go=urgent]')).toHaveCount(1);
 });
@@ -58,13 +58,13 @@ test('Home: every section folds and unfolds, can be dragged up or down, and Rese
   await expect(page.locator('[data-hb=clocks]')).toHaveClass(/folded/);
   await press(page, page.locator('[data-hb=clocks] .hb-fold'));
   await expect(page.locator('#clocks')).toBeVisible();
-  /* drag Lists above the search & assistant bar */
-  await drag(page, page.locator('[data-hb=tiles] .hb-head .grip'), page.locator('[data-hb=ai]'), true);
+  /* drag Lists to the top (above Now) */
+  await drag(page, page.locator('[data-hb=tiles] .hb-head .grip'), page.locator('[data-hb=now]'), true);
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'tiles');
   expect((await stored(page)).settings.layout.homeOrder[0]).toBe('tiles');
   await page.reload(); await page.waitForSelector('html[data-ready="1"]');
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'tiles');
   await press(page, page.locator('[data-act=resetHome]'));
-  await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'ai');
+  await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'now');
   await expect(page.locator('[data-hb=focus]')).not.toHaveClass(/folded/);
 });

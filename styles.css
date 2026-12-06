@@ -1267,3 +1267,31 @@ table.rt th { background: color-mix(in srgb, var(--line) 45%, transparent); font
   html.wide .shortcuts { grid-template-columns: repeat(12, 1fr); }
 }
 .tbl-btns .btn { flex: 0 0 auto; width: auto; }
+
+/* ================= v1.16 ================= */
+.now-card { background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--radius); padding: 6px 10px 6px 4px; box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 12%, transparent); }
+.now-task { display: flex; align-items: center; min-height: 46px; }
+.now-task .check .box { width: 24px; height: 24px; }
+.now-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 6px 4px; text-align: left; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.now-next { font-weight: 450; }
+.now-empty { margin: 6px 8px; }
+.now-card .quick-add { margin: 4px 0 2px 6px; }
+.home-qa .quick-add { margin: 0; }
+.home-notes .area-row { padding-top: 8px; padding-bottom: 8px; }
+.scratch { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; resize: vertical; }
+.hblocks .section .link-btn + .link-btn { margin-left: 8px; }
+.menu-more[hidden] { display: none; }
+.more-btn { margin-top: 10px !important; }
+details.more-fields { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+details.more-fields > summary { cursor: pointer; color: var(--accent); font-weight: 550; font-size: 14px; padding: 8px 0; list-style: none; }
+details.more-fields > summary::-webkit-details-marker { display: none; }
+details.more-fields > summary::before { content: '▸ '; }
+details.more-fields[open] > summary::before { content: '▾ '; }
+.link-row { width: 100%; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; }
+.link-row svg { width: 16px; height: 16px; transform: rotate(-90deg); color: var(--muted); }
+.unit-cats { margin: 8px 0 2px; }
+.unit-all { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+#sheet form[data-form=converter] > .seg, #sheet form[data-form=units] > .seg:first-child { margin-bottom: 6px; }
+@media (min-width: 900px) {
+  html.wide .hblocks > [data-hb="now"], html.wide .hblocks > [data-hb="quickadd"], html.wide .hblocks > [data-hb="scratch"] { grid-column: 1 / -1; }
+}
