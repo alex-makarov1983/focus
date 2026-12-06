@@ -5827,7 +5827,11 @@
   APP_VERSION = '1.9.0';
 
   /* ---------- never run inside someone else's frame (clickjacking) ---------- */
-  if (window.top !== window.self) {
+  /* the one exception: the claude.ai artifact viewer, where the owner comments on the app */
+  var CLAUDE_FRAME = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|claudeusercontent\.com|claude\.site)$/;
+  var inClaude = /(^|\.)(claudeusercontent\.com|claude\.site|frame\.localhost)$/.test(location.hostname) ||
+    (function () { try { var a = location.ancestorOrigins; if (!a || !a.length) return false; for (var i = 0; i < a.length; i++) if (!CLAUDE_FRAME.test(a[i])) return false; return true; } catch (e) { return false; } })();
+  if (window.top !== window.self && !inClaude) {
     document.documentElement.style.display = 'none';
     try { window.top.location = window.self.location.href; } catch (e) { /* blocked: stay hidden */ }
   }
