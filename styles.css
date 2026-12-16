@@ -1404,3 +1404,44 @@ details.more-fields[open] > summary::before { content: '▾ '; }
 .nt-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
 .nt-row .nt-title { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; color: var(--ink); padding: 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nt-row.done .nt-title { color: var(--muted); text-decoration: line-through; }
+
+/* ===== v1.20.1: iPad and Mac — everything in one centered column ===== */
+:root { --col-w: 880px; }
+@media (min-width: 700px) and (max-width: 899px) {
+  .screen { max-width: 720px; padding-left: 24px; padding-right: 24px; }
+}
+@media (min-width: 900px) {
+  html.wide .screen { max-width: var(--col-w); margin: 0 auto; padding: 12px 40px 72px; }
+  html.wide body[data-route="kanban"] .screen, html.wide body[data-route="calendar"] .screen { max-width: none; padding-left: 28px; padding-right: 28px; }
+  html.wide .topbar { padding-left: max(28px, calc((100% - var(--col-w)) / 2 + 28px)); padding-right: max(20px, calc((100% - var(--col-w)) / 2 + 20px)); }
+  html.wide body[data-route="kanban"] .topbar, html.wide body[data-route="calendar"] .topbar { padding-left: 20px; padding-right: 20px; }
+  /* Home: one column, sections stacked with room between them */
+  html.wide .hblocks { display: block; }
+  html.wide .hblocks > .hblock { margin-bottom: 22px; }
+  html.wide .page-head { margin: 8px 0 22px; }
+  html.wide .page-head h1 { font-size: 32px; }
+  html.wide .section h2 { font-size: 17px; }
+  /* small cards fill the row instead of leaving gaps */
+  html.wide .widgets { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+  html.wide .widgets.w-rates { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html.wide .widget { padding: 10px 12px; }
+  html.wide .widget .wv { font-size: 17px; }
+  html.wide .clocks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  html.wide .clock { padding: 10px 6px; }
+  html.wide .clock .ctime { font-size: 20px; }
+  html.wide .tiles.list-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  html.wide .tiles.list-tiles .tile { min-height: 70px; padding: 9px 10px; }
+  html.wide .tiles.list-tiles .tile .l { font-size: 12.5px; }
+  html.wide .shortcuts { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; gap: 8px; }
+  html.wide .shortcut { font-size: 12px; padding: 12px 6px; }
+  html.wide .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* lists and notes: a single column too */
+  html.wide body[data-route="notes"] .sort-list, html.wide body[data-route="notes"] .list { display: block; }
+  html.wide .task { min-height: 54px; }
+  html.wide .task-title { font-size: 16px; }
+  html.wide .note-editor { max-width: none; }
+}
+@media (min-width: 1600px) {
+  :root { --col-w: 960px; }
+  html.wide .hblocks { display: block; }
+}

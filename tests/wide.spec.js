@@ -41,3 +41,16 @@ test('wide screen: New opens a centered dialog; keyboard shortcuts work', async 
   await page.keyboard.press('/');
   await expect(page).toHaveURL(/#\/search/);
 });
+
+test('wide screen (1.20.1): Home is one centered column', async ({ page }) => {
+  const errors = await open(page);
+  const lefts = await page.locator('.hblocks > .hblock').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(1);
+  const screen = await page.locator('#screen').boundingBox(), side = await page.locator('#drawer').boundingBox();
+  expect(screen.width).toBeLessThanOrEqual(961);
+  const vw = page.viewportSize().width, gapL = screen.x - (side.x + side.width), gapR = vw - (screen.x + screen.width);
+  expect(Math.abs(gapL - gapR)).toBeLessThan(4);
+  const rates = await page.locator('.widgets.w-rates .widget').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  expect(rates).toBe(1);
+  expect(errors).toEqual([]);
+});

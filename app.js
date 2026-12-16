@@ -9937,6 +9937,8 @@
     [/^(\d+) records? added to the Safe$/, function (m) { return 'В Сейф добавлено записей: ' + m[1]; }]
   );
   if (db) syncMeta(db);
+  /* ================= v1.20.1: iPad and Mac — one centered column, roomier layout ================= */
+  APP_VERSION = '1.20.1';
   /* ================= boot ================= */
   function boot() {
     sheetWrap = $('#sheetWrap'); sheetEl = $('#sheet');
