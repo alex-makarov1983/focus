@@ -67,13 +67,11 @@ test('Home sections can be hidden and shown again', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('Menu shows the everyday sections, the rest under All sections; Simple mode trims Home and the task form', async ({ page }) => {
+test('Menu shows the everyday sections first; Simple mode trims Home and the task form', async ({ page }) => {
   const errors = await open(page);
   await page.locator('#menuBtn').click();
   await expect(page.locator('#drawerNav > .nav-link[data-go=today]')).toBeVisible();
-  await expect(page.locator('#drawerNav .menu-more')).toBeHidden();
-  await page.locator('#drawerNav [data-act=menuMore]').click();
-  await expect(page.locator('#drawerNav .menu-more .nav-link[data-go=kanban]')).toBeVisible();
+  await expect(page.locator('#drawerNav > .nav-link[data-go=kanban]')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('[data-chg=simpleUi]').check();

@@ -1382,3 +1382,25 @@ details.more-fields[open] > summary::before { content: '▾ '; }
 .trash-row .icon-btn { width: 36px; height: 36px; flex: 0 0 auto; }
 .trash-row .icon-btn svg { width: 16px; height: 16px; }
 .st-link span svg { flex: 0 0 auto; }
+
+/* ===== v1.20 ===== */
+#drawerNav.menu120 > .nav-link { min-height: 40px; }
+.nav-grp[hidden] { display: none; }
+.nav-type { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; font: inherit; font-weight: 550; color: var(--ink); text-align: left; }
+.nav-type > svg:first-child { width: 20px; height: 20px; color: var(--muted); flex: 0 0 auto; }
+.nav-type > span:not(.muted) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-type > svg:last-child { width: 16px; height: 16px; color: var(--muted); transition: transform .2s; }
+.nav-type[aria-expanded="false"] > svg:last-child { transform: rotate(-90deg); }
+.nav-type:hover, .nav-proj:hover { background: var(--fill, rgba(127,127,127,.08)); }
+.nav-typeall span:not(.ring) { color: var(--muted); font-size: 13px; }
+.note-links .nl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.nl-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; max-width: 100%; }
+.nl-chip .nl-open { border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); padding: 6px 4px 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.nl-chip .nl-x { border: 0; background: none; font: inherit; color: var(--muted); padding: 6px 10px 6px 6px; min-width: 32px; }
+.nl-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nl-add select { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); color: var(--ink); font: inherit; padding: 0 10px; }
+.note-tasks { margin-top: 18px; }
+.nt-list { padding: 4px 0; margin-bottom: 10px; }
+.nt-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.nt-row .nt-title { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; color: var(--ink); padding: 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-row.done .nt-title { color: var(--muted); text-decoration: line-through; }

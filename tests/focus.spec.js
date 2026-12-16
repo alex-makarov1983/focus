@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 
 const SCREENS = ['Home', 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'Calendar', 'Kanban',
-  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'Most important & Urgent', 'Follow-up', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Repeating tasks', 'AI assistant', 'All tasks'];
+  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'ASAP', 'Follow-up', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Repeating tasks', 'AI assistant', 'All tasks'];
 
 /** Tap on touch devices, click elsewhere — exercises the same path a finger uses on iPhone. */
 async function press(page, locator) {
@@ -24,11 +24,13 @@ async function mockApis(page) {
 }
 const h1 = (page) => page.locator('#screen h1').first();
 async function viaMenu(page, title) {
+  /* 1.20: menu labels */
+  title = { 'All tasks': 'All', 'Projects': 'All projects' }[title] || title;
   await press(page, page.locator('#menuBtn'));
   await expect(page.locator('#drawer')).toHaveClass(/on/);
   const link = page.locator('#drawer .nav-link', { hasText: new RegExp('^' + title.replace(/[&]/g, '\\&') + '\\d*$') });
-  /* 1.16: sections other than the everyday ones sit under “All sections” */
-  if (!(await link.isVisible()) && await page.locator('#drawer .menu-more').isHidden()) await press(page, page.locator('#drawer [data-act=menuMore]'));
+  /* 1.20: some sections sit in a closed group of the menu */
+  if (!(await link.isVisible())) await link.evaluate((a) => { const g = a.closest('.nav-grp[hidden]'); if (g) g.previousElementSibling.click(); });
   await press(page, link);
   await expect(page.locator('#drawer')).not.toHaveClass(/on/);
 }
@@ -386,10 +388,10 @@ test('Home: 4 city clocks, USDT/RUB, BTC, weather and traffic where you are, qui
   await expect(page.locator('#wTemp').locator('xpath=..')).toContainText('Bali');
   await expect(page.locator('a.widget[href*="google.com/maps/@-8.6500,115.2200"]')).toHaveCount(1);
   await expect(page.locator('a.widget[href*="google.com/maps"]')).toContainText('Bali');
-  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Most important', 'Anytime', 'Someday', 'Now', 'Backlog', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday', 'Now', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
   await expect(page.locator('#screen')).not.toContainText('Waiting on others');
-  await press(page, page.locator('.tile', { hasText: 'Most important' }));
-  await expect(h1(page)).toHaveText('Most important & Urgent');
+  await press(page, page.locator('.tile', { hasText: 'ASAP' }));
+  await expect(h1(page)).toHaveText('ASAP');
   await expect(page.locator('#screen .task-title')).toHaveText(['Review quarterly growth plan']);
 });
 
@@ -861,7 +863,7 @@ test('Quick add follows the screen: Today, Most important, Follow-up, a project'
   await open(page, '#/today');
   await page.locator('#screen .quick-add .qa-in').fill('Today item');
   await page.locator('#screen .quick-add .qa-in').press('Enter');
-  await viaMenu(page, 'Most important & Urgent');
+  await viaMenu(page, 'ASAP');
   await page.locator('#screen .quick-add .qa-in').fill('Urgent item');
   await page.locator('#screen .quick-add .qa-in').press('Enter');
   await viaMenu(page, 'Follow-up');
@@ -935,11 +937,10 @@ test('Menu: grouped and collapsible, areas with their projects, Inbox count on t
   await open(page);
   await expect(page.locator('#tabInboxN')).toBeVisible();
   await press(page, page.locator('#menuBtn'));
-  await press(page, page.locator('#drawer [data-act=menuMore]'));
-  await expect(page.locator('#drawer .group-btn')).toHaveText(['All sections', 'Tasks', 'Views', 'Types & projects', 'Areas', 'Life', 'Knowledge', 'Vault', 'Money', 'App']);
+  await expect(page.locator('#drawer .group-btn')).toHaveText(['Projects', 'Areas', 'Knowledge', 'Money', 'Life', 'App settings', 'More']);
   await expect(page.locator('#drawer .nav-proj.child', { hasText: 'Home renovation' })).toHaveCount(1);
   await press(page, page.locator('#drawer .group-btn', { hasText: 'Life' }));
-  await expect(page.locator('#drawer .nav-link[data-go=habits]')).toHaveCount(0);
+  await expect(page.locator('#drawer .nav-link[data-go=habits]')).toBeHidden();
   await page.reload();
   await page.waitForSelector('html[data-ready="1"]');
   await press(page, page.locator('#menuBtn'));

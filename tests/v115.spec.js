@@ -108,18 +108,11 @@ test('Task form: formatting bar on the description, Save top right, Duplicate', 
   expect(errors).toEqual([]);
 });
 
-test('Menu: Edit mode reorders groups and keeps the order; Repeating tasks is in the menu; compact layout toggles', async ({ page }) => {
+test('Menu: Repeating tasks is in the menu; compact layout toggles', async ({ page }) => {
   const errors = await open(page);
   await page.locator('#menuBtn').click();
+  /* 1.20: the menu has a fixed order (Edit menu order is gone) */
   await expect(page.locator('#drawerNav .nav-link', { hasText: 'Repeating tasks' })).toHaveCount(1);
-  await page.locator('#drawerNav [data-act=menuEdit]').click();
-  await expect(page.locator('#drawerNav .menu-grp').first()).toBeVisible();
-  const groups = await page.locator('#drawerNav .menu-grp').evaluateAll((els) => els.map((e) => e.dataset.sortItem));
-  await page.evaluate((g) => { const d = JSON.parse(localStorage.getItem('focus.data.v1')); d.settings.layout.menuOrder = { groups: [g[1], g[0]] }; localStorage.setItem('focus.data.v1', JSON.stringify(d)); }, groups);
-  await page.reload(); await page.waitForSelector('html[data-ready="1"]');
-  await page.locator('#menuBtn').click();
-  const order = await page.locator('#drawerNav .group-btn[data-g]').evaluateAll((els) => els.map((e) => e.dataset.g));
-  expect(order[0]).toBe(groups[1]);
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveClass(/compact/);
   await go(page, 'settings');

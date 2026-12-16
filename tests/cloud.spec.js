@@ -6,12 +6,12 @@ const BASE = 'https://supabase.test';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFTEMBQkAOz0/wa5LZ1wAAAAASUVORK5CYII=', 'base64');
 
 function fakeSupabase() {
-  const users = {}, tokens = {}, rows = {}, files = {}, codes = {}, backups = {};
+  const users = {}, tokens = {}, rows = {}, files = {}, codes = {}, backups = {}, keys = {};
   let n = 0;
   const issue = (u) => { const t = 'tok' + (++n); tokens[t] = u.id; return { access_token: t, refresh_token: 'r' + t, expires_in: 3600, user: { id: u.id, email: u.email } }; };
   const who = (req) => tokens[(req.headers()['authorization'] || '').replace('Bearer ', '')];
   return {
-    rows, codes, users, backups,
+    rows, codes, users, backups, keys,
     mint(email) { return issue(users[email]); },
     async install(context) {
       await context.route(BASE + '/**', async (route) => {
@@ -31,6 +31,11 @@ function fakeSupabase() {
         if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors, body: '' });
         const uid = who(req); if (!uid) return json(401, { message: 'JWT expired' });
         if (p === '/auth/v1/user') { const u = Object.values(users).find((x) => x.id === uid); if (m === 'PUT') u.pw = req.postDataJSON().password; return json(200, { id: u.id, email: u.email }); }
+        if (p === '/rest/v1/focus_vault_keys') {
+          if (m === 'GET') return json(200, keys[uid] ? [keys[uid]] : []);
+          if (m === 'POST') { const b = req.postDataJSON(); keys[uid] = { kid: b.kid, k: b.k }; return route.fulfill({ status: 201, headers: cors, body: '' }); }
+          if (m === 'DELETE') { delete keys[uid]; return route.fulfill({ status: 204, headers: cors, body: '' }); }
+        }
         if (p === '/rest/v1/focus_state' && m === 'GET') { const r = rows[uid]; return json(200, r ? [{ data: r.data, vault: r.vault, version: r.version }] : []); }
         if (p === '/rest/v1/rpc/focus_save') {
           const b = req.postDataJSON(), cur = rows[uid];
@@ -120,9 +125,11 @@ test('cloud: simultaneous edits on two devices are merged, nothing is lost', asy
   await A.context.close(); await B.context.close();
 });
 
-test('cloud: Safe syncs only with a Safe password; the PIN never leaves the device', async ({ browser }) => {
+test('cloud: with account sync of the Safe off, the Safe syncs only with a Safe password; the PIN never leaves the device', async ({ browser }) => {
   const sb = fakeSupabase();
   const A = await device(browser, sb); await signIn(A.page, 'up');
+  await A.page.evaluate(() => { location.hash = '#/settings'; });
+  await A.page.locator('[data-safe-sync]').uncheck();
   await A.page.evaluate(() => { location.hash = '#/safe'; });
   await A.page.locator('input[name=pin]').fill('4821'); await A.page.locator('input[name=pin2]').fill('4821');
   await A.page.locator('form[data-form=safeSetup] button[type=submit]').click();
@@ -167,6 +174,49 @@ test('cloud: Safe syncs only with a Safe password; the PIN never leaves the devi
   await syncNow(B.page);
   await syncNow(A.page);
   await expect(A.page.locator('[data-safe]', { hasText: 'Passport' })).toHaveCount(1);
+  await A.context.close(); await B.context.close();
+});
+
+async function newSafeRecord(page, title, secret) {
+  await page.locator('[data-act=newSafe]').click();
+  await page.locator('#sheet input[name=title]').fill(title);
+  if (secret) await page.locator('#sheet input[name=secret]').fill(secret);
+  await page.locator('#sheet button[type=submit]').click();
+  await expect(page.locator('[data-safe]', { hasText: title })).toHaveCount(1);
+}
+test('cloud: the Safe syncs with the account; a new device needs only a PIN; records merge one by one', async ({ browser }) => {
+  const sb = fakeSupabase();
+  const A = await device(browser, sb); await signIn(A.page, 'up');
+  await A.page.evaluate(() => { location.hash = '#/safe'; });
+  await A.page.locator('input[name=pin]').fill('4821'); await A.page.locator('input[name=pin2]').fill('4821');
+  await A.page.locator('form[data-form=safeSetup] button[type=submit]').click();
+  await newSafeRecord(A.page, 'Bank login', 'cloud-secret-77');
+  await expect.poll(() => sb.keys['u-0'] && sb.keys['u-0'].kid).toBeTruthy();
+  await syncNow(A.page);
+  expect(sb.rows['u-0'].vault.kid).toBe(sb.keys['u-0'].kid);
+  const stored = JSON.stringify(sb.rows['u-0']);
+  expect(stored).not.toContain('cloud-secret-77');
+  expect(stored).not.toContain('Bank login');
+  expect(stored).not.toContain('wrapPin');
+  const B = await device(browser, sb); await signIn(B.page);
+  await B.page.evaluate(() => { location.hash = '#/safe'; });
+  await expect(B.page.locator('form[data-form=safeOpenKey]')).toBeVisible();
+  await B.page.locator('input[name=pin]').fill('1357'); await B.page.locator('input[name=pin2]').fill('1357');
+  await B.page.locator('form[data-form=safeOpenKey] button[type=submit]').click();
+  await expect(B.page.locator('[data-safe]', { hasText: 'Bank login' })).toHaveCount(1);
+  /* both add a record before either syncs: nothing is lost */
+  for (const P of [A.page, B.page]) await P.evaluate(() => { const C = window.FocusDebug.cloud; clearTimeout(C.timer); C.schedule = () => {}; });
+  await newSafeRecord(A.page, 'Passport');
+  await newSafeRecord(B.page, 'Home wifi');
+  await syncNow(A.page); await syncNow(B.page);
+  await expect(B.page.locator('[data-safe]', { hasText: 'Passport' })).toHaveCount(1);
+  await syncNow(B.page); await syncNow(A.page);
+  await expect(A.page.locator('[data-safe]', { hasText: 'Home wifi' })).toHaveCount(1);
+  await expect(A.page.locator('[data-safe]', { hasText: 'Passport' })).toHaveCount(1);
+  /* turning account sync off takes the key out of the account */
+  await A.page.evaluate(() => { location.hash = '#/settings'; });
+  await A.page.locator('[data-safe-sync]').uncheck();
+  await expect.poll(() => sb.keys['u-0']).toBeUndefined();
   await A.context.close(); await B.context.close();
 });
 

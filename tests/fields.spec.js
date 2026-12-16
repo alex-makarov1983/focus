@@ -22,7 +22,7 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   const F = page.locator('#sheet form[data-form=task]');
   const labels = await F.locator('.field > span').allTextContents();
   for (const l of ['Task title', 'Description', 'List', 'Priority', 'Date', 'Time', 'Type', 'Project', 'Area', 'Location', 'Status', 'Repeat', 'Tags', 'Subtasks', 'Delegated to', 'Photos', 'AI research chat']) expect(labels).toContain(l);
-  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Anytime', 'Someday', 'Now', 'Backlog', 'Ideas']);
+  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Anytime', 'Someday', 'Now', 'Ideas']);
   await expect(F.locator('select[name=status] option')).toHaveText(['Not started', 'In progress', 'Follow-up', 'Paused', 'Done', 'Archive']);
   await expect(F.locator('select[name=priority] option')).toHaveText(['Urgent', 'High', 'Medium', 'Low']);
   await expect(F.locator('select[name=area] option')).toContainText(['Personal', 'Business']);

@@ -21,12 +21,13 @@ async function stored(page) { return page.evaluate(() => JSON.parse(localStorage
 
 /* Sections from the feature list (Places visited, Message inboxes, Copy-paste data, Shopping lists, My social media, Feature requests), Home extras, media quick add. */
 
-test('home: EUR and AUD rates, S&P and Dow, calculator, Readme mindset', async ({ page }) => {
+test('home: EUR and AUD rates, no S&P and Dow, calculator, Readme mindset', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('#wEur')).toHaveText('1.087');
   await expect(page.locator('#wAud')).toHaveText('0.654');
-  await expect(page.locator('a.widget', { hasText: 'S&P 500' })).toHaveAttribute('href', /INX/);
-  await expect(page.locator('a.widget', { hasText: 'Dow Jones' })).toHaveAttribute('href', /DJI/);
+  /* 1.20: no S&P 500 and Dow Jones links */
+  await expect(page.locator('a.widget', { hasText: 'S&P 500' })).toHaveCount(0);
+  await expect(page.locator('a.widget', { hasText: 'Dow Jones' })).toHaveCount(0);
   await press(page, page.locator('button.widget', { hasText: 'Calculator' }));
   for (const k of ['1', '2', '×', '3', '+', '4', '=']) await press(page, page.locator(`[data-calc="${k}"]`));
   await expect(page.locator('#calcIn')).toHaveText('40');
