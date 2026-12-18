@@ -35,7 +35,9 @@ test('Task form: details under the description, links one by one, every N days, 
   await openTask(page, 'Pick a CRM');
   const order = await page.locator('#sheet form[data-form=task] > *').evaluateAll((els) => els.map((e) => (e.querySelector(':scope > span, label > span') || {}).textContent || e.className).map((s) => s.trim()));
   const at = order.indexOf('Description');
-  expect(order.slice(at + 1, at + 7)).toEqual(['Subtasks', 'Links', 'AI research link', 'Notes', 'Photos', 'Location']);
+  expect(order.slice(at + 1, at + 6)).toEqual(['Subtasks', 'Links', 'AI research link', 'Notes', 'Photos']);
+  /* 1.22: details sit together in one block */
+  await expect(page.locator('#sheet .tf-group > label > span:first-child')).toHaveText(['List', 'Priority', 'Location', 'Type', 'Project', 'Area', 'Status', 'Repeat', 'Delegated to']);
   await page.locator('#sheet [data-link-in]').fill('example.com/a');
   await page.locator('#sheet [data-link-in]').press('Enter');
   await page.locator('#sheet [data-link-in]').fill('https://example.org/b');
@@ -43,7 +45,7 @@ test('Task form: details under the description, links one by one, every N days, 
   await expect(page.locator('#sheet .lk-row')).toHaveCount(2);
   await page.locator('#sheet .lk-row').first().locator('.lk-x').click();
   await expect(page.locator('#sheet .lk-row')).toHaveText(['example.org/b×']);
-  await expect(page.locator('#sheet [data-act=aiStart]')).toHaveCount(2);
+  await expect(page.locator('#sheet [data-act=aiStart]')).toHaveText(['Claude ↗', 'ChatGPT ↗', 'Gemini ↗', 'Grok ↗']);
   await page.locator('#sheet select[name=repeat]').selectOption('days');
   await page.locator('#sheet [name=repeatDays]').fill('10');
   await page.locator('#sheet .also-chip', { hasText: 'Ideas' }).click();
@@ -60,7 +62,7 @@ test('Task form: details under the description, links one by one, every N days, 
   await go(page, 'someday');
   await openTask(page, 'Pick a CRM');
   await expect(page.locator('#sheet select[name=repeat]')).toHaveValue('days:10');
-  await expect(page.locator('#sheet .actions.task-acts button')).toHaveText(['Done', 'Move to backlog', 'Archive', 'Delete', 'Duplicate']);
+  await expect(page.locator('#sheet .actions.task-acts button')).toHaveText(['Save', 'Done', 'Move to backlog', 'Archive', 'Duplicate', 'Delete']);
   await page.locator('#sheet .actions [data-act=formArchive]').click();
   d = await stored(page); t = d.tasks.find((x) => x.title.startsWith('Pick a CRM'));
   expect(t.status).toBe('archived');
@@ -191,5 +193,25 @@ test('Currencies (1.21.2): one row that scrolls sideways', async ({ page }) => {
   const tops = await box.locator('.widget').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   expect(tops).toBe(1);
   expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('1.22: Whole life by months and days; Focus in the menu opens Home; Lists on Home in one row', async ({ page }) => {
+  const errors = await open(page, '#/life', () => { const d = JSON.parse(localStorage.getItem('focus.data.v1')); d.settings.birthDate = '1983-05-20'; localStorage.setItem('focus.data.v1', JSON.stringify(d)); });
+  await expect(page.locator('svg.life-grid')).toHaveAttribute('aria-label', /weeks/);
+  await page.locator('[data-act=lifeView][data-v=months]').click();
+  await expect(page.locator('svg.life-grid.life-months')).toHaveAttribute('data-total', '960');
+  await expect(page.locator('.life-stats .l').first()).toHaveText('Months lived');
+  await page.locator('[data-act=lifeView][data-v=days]').click();
+  const lived = +(await page.locator('svg.life-grid.life-days').getAttribute('data-lived'));
+  expect(lived).toBeGreaterThan(15000);
+  await expect(page.locator('#youAreHere')).toHaveCount(1);
+  await page.reload(); await page.waitForSelector('html[data-ready="1"]');
+  await expect(page.locator('[data-act=lifeView][data-v=days]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#menuBtn').click();
+  await page.locator('.drawer-head .brand').click();
+  await expect(page.locator('#screen')).toHaveAttribute('data-route', 'home');
+  const tops = await page.locator('[data-hb=tiles] .list-tiles .tile').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  expect(tops).toBe(1);
   expect(errors).toEqual([]);
 });
