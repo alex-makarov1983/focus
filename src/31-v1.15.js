@@ -160,12 +160,29 @@
     /* the Lists tile “All” shows every open task */
     var n = db.tasks.filter(openNow).length;
     var head1 = tpl.content.querySelector('.page-head .sub');
-    var badge = '<button class="all-count" data-go="alltasks">' + n + ' open task' + (n === 1 ? '' : 's') + '</button>';
+    var badge = homeGreeting(n);
     if (head1) head1.insertAdjacentHTML('beforeend', ' · ' + badge);
     else { var ph = tpl.content.querySelector('.page-head h1'); if (ph) ph.insertAdjacentHTML('afterend', '<div class="sub">' + badge + '</div>'); }
     var d = document.createElement('div'); d.appendChild(tpl.content.cloneNode(true));
     return d.innerHTML.replace('Tap ▾ to fold a section, drag ⋮⋮ to move it.', 'Tap a title to open, ▾ to fold, hold a section (or ⋮⋮) to move it.');
   };
+  function greetNow() {
+    var d = new Date();
+    return DOW[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function greetRoute(names) { for (var i = 0; i < names.length; i++) if (ROUTES[names[i]]) return names[i]; return ''; }
+  function homeGreeting(n) {
+    var t = today(), asapN = 0, todayN = 0, pastN = 0;
+    try { asapN = (sel.asap || sel.urgent)().filter(openNow).length; } catch (e) { /* ignore */ }
+    try { todayN = sel.today().filter(function (x) { return openNow(x) && (!x.date || x.date >= t); }).length; } catch (e) { /* ignore */ }
+    try { pastN = (sel.pastdue || sel.pastDue || sel.overdue)().filter(openNow).length; } catch (e) { /* ignore */ }
+    function link(txt, routes) { var r = greetRoute(routes); return r ? '<button class="all-count" data-go="' + r + '">' + txt + '</button>' : '<b>' + txt + '</b>'; }
+    var S = db.settings || {}, name = S.userName || S.name || 'Alex';
+    return '<span class="home-greet">Hello ' + esc(name) + ', today is <span id="greetNow">' + esc(greetNow()) + '</span>. You have ' +
+      link(n + ' task' + (n === 1 ? '' : 's') + ' in total', ['alltasks']) + ', ' + link(asapN + ' ASAP', ['asap', 'urgent']) + ', ' +
+      link(todayN + ' today', ['today']) + ' and ' + link(pastN + ' past due', ['pastdue', 'pastDue', 'overdue']) + '.</span>';
+  }
+  setInterval(function () { var g = document.getElementById('greetNow'); if (g) g.textContent = greetNow(); }, 15000);
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-hbgo]'); if (t && !e.target.closest('button')) { e.preventDefault(); go(t.dataset.hbgo); } });
   document.addEventListener('keydown', function (e) { var t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.dataset && t.dataset.hbgo) { e.preventDefault(); go(t.dataset.hbgo); } });
   var _routines115 = screens.routines;
