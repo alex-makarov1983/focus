@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const SCREENS = ['Home', 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'Calendar', 'Kanban',
-  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'ASAP', 'Follow-up', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Repeating tasks', 'AI assistant', 'All tasks'];
+const SCREENS = ['Home', 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday / Backlog', 'Logbook', 'Calendar', 'Kanban',
+  'Types', 'Projects', 'Notes', 'Safe Storage', 'Money', 'Major Purchases', 'ASAP', 'Followup', 'Bookmarks', 'Delegated', 'Settings', 'Habits', 'Whole life', 'Paused', 'Friends', 'Travel planner', 'Watch · Read · Listen', 'Cloud & account', 'Deadlines', 'Journal', 'Repeating tasks', 'AI assistant', 'All tasks'];
 
 /** Tap on touch devices, click elsewhere — exercises the same path a finger uses on iPhone. */
 async function press(page, locator) {
@@ -157,11 +157,11 @@ test('+ opens chooser; a new task lands in Inbox and survives reload', async ({ 
   await press(page, choices.filter({ hasText: 'Task' }));
   await page.locator('#sheet input[name=title]').fill('Buy printer ink');
   await expect(page.locator('#sheet select[name=list]')).toHaveValue('inbox');
-  await expect(page.locator('#sheet select[name=priority] option')).toHaveText(['Urgent', 'High', 'Medium', 'Low']);
+  await expect(page.locator('#sheet select[name=priority] option')).toHaveText(['Now', 'ASAP', 'High', 'Medium', 'Low']);
   await press(page, page.locator('#sheet button[type=submit]'));
   await expect(page.locator('#toast')).toContainText('Added to Inbox');
   await viaMenu(page, 'Inbox');
-  await expect(page.locator('#screen .task-title').last()).toHaveText('Buy printer ink');
+  await expect(page.locator('#screen .task-title').first()).toHaveText('Buy printer ink');
   await page.reload();
   await page.waitForSelector('html[data-ready="1"]');
   await expect(h1(page)).toHaveText('Inbox');
@@ -186,7 +186,7 @@ test('plan a task for Today, complete it, restore it from Logbook', async ({ pag
   await press(page, page.locator('#sheet button[type=submit]'));
   await viaMenu(page, 'Today');
   const row = page.locator('#screen .task', { hasText: 'Renew insurance documents' });
-  await expect(row).toContainText('Urgent');
+  await expect(row).toContainText('ASAP');
   await press(page, row.locator('.check'));
   await expect(page.locator('#screen .task', { hasText: 'Renew insurance documents' })).toHaveCount(0);
   await viaMenu(page, 'Logbook');
@@ -388,7 +388,7 @@ test('Home: 4 city clocks, USDT/RUB, BTC, weather and traffic where you are, qui
   await expect(page.locator('#wTemp').locator('xpath=..')).toContainText('Bali');
   await expect(page.locator('a.widget[href*="google.com/maps/@-8.6500,115.2200"]')).toHaveCount(1);
   await expect(page.locator('a.widget[href*="google.com/maps"]')).toContainText('Bali');
-  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday', 'Now', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.tiles.eight .tile .l')).toHaveText(['All', 'Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday / Backlog', 'Now', 'Ideas', 'Купить', 'Followup', 'Delegated', 'Paused', 'Done']);
   await expect(page.locator('#screen')).not.toContainText('Waiting on others');
   await press(page, page.locator('.tile', { hasText: 'ASAP' }));
   await expect(h1(page)).toHaveText('ASAP');
@@ -866,7 +866,7 @@ test('Quick add follows the screen: Today, Most important, Follow-up, a project'
   await viaMenu(page, 'ASAP');
   await page.locator('#screen .quick-add .qa-in').fill('Urgent item');
   await page.locator('#screen .quick-add .qa-in').press('Enter');
-  await viaMenu(page, 'Follow-up');
+  await viaMenu(page, 'Followup');
   await page.locator('#screen .quick-add .qa-in').fill('Waiting item');
   await page.locator('#screen .quick-add .qa-in').press('Enter');
   await expect(page.locator('#screen .task-title', { hasText: 'Waiting item' })).toHaveCount(1);

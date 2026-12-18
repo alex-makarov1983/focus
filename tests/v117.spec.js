@@ -34,13 +34,13 @@ async function swipe(page, loc, dx) {
   await page.waitForTimeout(250);
 }
 
-test('Swipe right completes a task; swipe left opens When / Move and sets Tomorrow', async ({ page }) => {
+test('Swipe right sends a task to Someday / Backlog (1.21); swipe left opens When / Move and sets Tomorrow', async ({ page }) => {
   test.skip(test.info().project.name !== 'iphone-chromium', 'real touch events');
   const errors = await open(page);
   await seed(page);
   await page.evaluate(() => { location.hash = '#/inbox'; });
   await swipe(page, page.locator('#screen .task', { hasText: 'Swipe me' }), 160);
-  await expect.poll(async () => (await stored(page)).tasks.find((t) => t.id === 's1').done).toBe(true);
+  await expect.poll(async () => (await stored(page)).tasks.find((t) => t.id === 's1').list).toBe('someday');
   await swipe(page, page.locator('#screen .task', { hasText: 'Swipe left' }), -160);
   await expect(page.locator('#sheet .when-sheet')).toBeVisible();
   await page.locator('#sheet [data-act=whenSet][data-v=tomorrow]').click();

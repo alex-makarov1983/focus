@@ -43,6 +43,8 @@
 
   /* ---------- swipe a task row: right = done, left = When / Move ---------- */
   var sw = null, swClick = null;
+  /* what a swipe to the right does (1.21: Someday / Backlog) */
+  var swipeRight = function (id) { actions.toggleTask({ dataset: { id: id } }); };
   /* the release of a swipe can turn into a tap on the row; swallow only that one */
   document.addEventListener('click', function (e) { var c = swClick; if (!c) return; swClick = null; if (Date.now() - c.t < 500 && c.row.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
   function swipeRow(target) {
@@ -76,7 +78,7 @@
     s.row.style.transform = ''; s.row.classList.remove('swiping', 'sw-done', 'sw-when');
     swClick = { row: s.row, t: Date.now() };
     if (cancel) return;
-    if (s.dx > 80) actions.toggleTask({ dataset: { id: s.id } });
+    if (s.dx > 80) swipeRight(s.id);
     else if (s.dx < -80) whenSheet(s.id);
   }
   document.addEventListener('pointerup', function (e) { endSwipe(e, false); }, true);

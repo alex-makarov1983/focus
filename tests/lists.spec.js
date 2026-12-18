@@ -57,7 +57,7 @@ async function newList(page, name) {
 
 test('Home: a tile with the count for every list, Follow-up, Delegated, Paused, Done and All; tiles open their list', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday', 'Now', 'Ideas', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['All', 'Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday / Backlog', 'Now', 'Ideas', 'Купить', 'Followup', 'Delegated', 'Paused', 'Done']);
   const d = await stored(page);
   const open_ = d.tasks.filter((t) => !t.done);
   await expect(page.locator('.tile[data-tile="list:inbox"] .n')).toHaveText(String(open_.filter((t) => t.list === 'inbox').length));
@@ -76,7 +76,7 @@ test('Lists: create one, it shows on Home, in the menu and on All tasks; drag a 
   await newList(page, 'Errands');
   const id = await listIdByName(page, 'Errands');
   await go(page, 'home');
-  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday', 'Now', 'Ideas', 'Errands', 'Follow-up', 'Delegated', 'Paused', 'Done', 'All']);
+  await expect(page.locator('.list-tiles .tile .l')).toHaveText(['All', 'Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'ASAP', 'Anytime', 'Someday / Backlog', 'Now', 'Ideas', 'Купить', 'Errands', 'Followup', 'Delegated', 'Paused', 'Done']);
   await press(page, page.locator('#menuBtn'));
   await expect(page.locator(`#drawer .nav-link[data-go="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -165,7 +165,7 @@ test('Lists: rename, sort, hide and delete', async ({ page }) => {
 test('Statuses: Not started, In progress, Follow-up, Paused, Done, Archive; archive hides a task; add and delete your own', async ({ page }) => {
   await open(page, '#/inbox');
   await press(page, page.locator('#screen .task-body', { hasText: 'Renew insurance documents' }));
-  await expect(page.locator('#sheet select[name=status] option')).toHaveText(['Not started', 'In progress', 'Follow-up', 'Paused', 'Done', 'Archive']);
+  await expect(page.locator('#sheet select[name=status] option')).toHaveText(['Not started', 'In progress', 'Followup', 'Done', 'Paused', 'Archived']);
   await page.locator('#sheet select[name=status]').selectOption('archived');
   await press(page, page.locator('#sheet button[type=submit]'));
   await expect(page.locator('#screen .task-title', { hasText: 'Renew insurance documents' })).toHaveCount(0);

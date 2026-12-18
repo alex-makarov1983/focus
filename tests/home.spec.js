@@ -11,6 +11,7 @@ async function open(page) {
 }
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('focus.data.v1')));
 async function drag(page, from, to, atTop) {
+  if (await page.locator('[data-act=homeEdit][aria-pressed=false]').count()) await page.locator('[data-act=homeEdit]').click();
   await from.scrollIntoViewIfNeeded();
   const a = await from.boundingBox(), b = await to.boundingBox();
   const sx = a.x + a.width / 2, sy = a.y + a.height / 2, tx = b.x + b.width / 2, ty = atTop ? b.y + 6 : b.y + b.height - 6, steps = 16;
@@ -64,6 +65,7 @@ test('Home: every section folds and unfolds, can be dragged up or down, and Rese
   expect((await stored(page)).settings.layout.homeOrder[0]).toBe('tiles');
   await page.reload(); await page.waitForSelector('html[data-ready="1"]');
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'tiles');
+  if (await page.locator('[data-act=homeEdit][aria-pressed=false]').count()) await press(page, page.locator('[data-act=homeEdit]'));
   await press(page, page.locator('[data-act=resetHome]'));
   await expect(page.locator('.hblock').first()).toHaveAttribute('data-hb', 'now');
   await expect(page.locator('[data-hb=focus]')).not.toHaveClass(/folded/);

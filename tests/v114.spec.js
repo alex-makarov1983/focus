@@ -68,7 +68,8 @@ test('Inbox: new tasks go to Inbox, at the bottom; “+ Task” on a section lin
   await press(page, page.locator('#screen [data-act=newTask]').first());
   await page.locator('#sheet input[name=title]').fill('Last one');
   await press(page, page.locator('#sheet button[type=submit]'));
-  await expect(page.locator('#screen [data-sort-list=inbox] .task-title').last()).toHaveText('Last one');
+  /* 1.21: new tasks go on top */
+  await expect(page.locator('#screen [data-sort-list=inbox] .task-title').first()).toHaveText('Last one');
   /* a section line, then a task added to it lands under it, before the next line */
   await press(page, page.locator('[data-act=newHeading]'));
   await page.locator('#sheet input[name=title]').fill('Calls');
@@ -181,7 +182,7 @@ test('A new task keeps everything chosen in the form: tags, area, location, link
   await press(page, F.locator('.tag-chip', { hasText: 'Bali' }));
   await F.locator('select[name=sphere]').selectOption({ label: 'Freedom & Joy' });
   await F.locator('select[name=location]').selectOption({ label: 'Bali' });
-  await F.locator('textarea[name=links]').fill('imigrasi.go.id');
+  await F.locator('[data-link-in]').fill('imigrasi.go.id');
   await press(page, page.locator('#sheet button[type=submit]'));
   const t = (await stored(page)).tasks.find((x) => x.title === 'Visa run');
   expect([t.list, t.tags, t.sphere, t.location, t.links]).toEqual(['inbox', ['bali'], 'sp_freedom_joy', 'lo_bali', ['https://imigrasi.go.id']]);

@@ -59,6 +59,7 @@ test('Free text on Home is kept, and turns into tasks', async ({ page }) => {
 test('Home sections can be hidden and shown again', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('[data-hb=clocks]')).toHaveCount(1);
+  await page.locator('[data-act=homeEdit]').click();
   await page.locator('[data-act=homeModules]').first().click();
   await page.locator('#sheet input[name=hb][value=clocks]').uncheck();
   await expect(page.locator('[data-hb=clocks]')).toHaveCount(0);

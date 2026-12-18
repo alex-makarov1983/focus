@@ -21,15 +21,15 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   await press(page, page.locator('#screen .task-body', { hasText: 'Renew insurance documents' }));
   const F = page.locator('#sheet form[data-form=task]');
   const labels = await F.locator('.field > span').allTextContents();
-  for (const l of ['Task title', 'Description', 'List', 'Priority', 'Date', 'Time', 'Type', 'Project', 'Area', 'Location', 'Status', 'Repeat', 'Tags', 'Subtasks', 'Delegated to', 'Photos', 'AI research chat']) expect(labels).toContain(l);
-  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Anytime', 'Someday', 'Now', 'Ideas']);
-  await expect(F.locator('select[name=status] option')).toHaveText(['Not started', 'In progress', 'Follow-up', 'Paused', 'Done', 'Archive']);
-  await expect(F.locator('select[name=priority] option')).toHaveText(['Urgent', 'High', 'Medium', 'Low']);
+  for (const l of ['Task title', 'Description', 'List', 'Priority', 'Date', 'Time', 'Type', 'Project', 'Area', 'Location', 'Status', 'Repeat', 'Tags', 'Subtasks', 'Delegated to', 'Photos', 'AI research link']) expect(labels).toContain(l);
+  await expect(F.locator('select[name=list] option')).toHaveText(['Inbox', 'Today', 'Tomorrow', 'This week', 'This month', 'Next month', 'This year', 'Next year', 'Anytime', 'Someday / Backlog', 'Now', 'Ideas', 'Купить']);
+  await expect(F.locator('select[name=status] option')).toHaveText(['Not started', 'In progress', 'Followup', 'Done', 'Paused', 'Archived']);
+  await expect(F.locator('select[name=priority] option')).toHaveText(['Now', 'ASAP', 'High', 'Medium', 'Low']);
   await expect(F.locator('select[name=area] option')).toContainText(['Personal', 'Business']);
   await expect(F.locator('select[name=sphere] option')).toHaveText(['None', 'Health & Wellness', 'Peace of mind & Meaning', 'Love & Family', 'Business & Income', 'Wealth & Assets', 'Household & Comfort', 'Friends & Community', 'Relatives', 'Freedom & Joy', 'Learning & Self-improvement', 'Self-realization, Creation & Recognition', 'Betterment & Legacy']);
   await expect(F.locator('select[name=location] option')).toHaveText(['Any', 'Online', 'USA', 'Russia', 'Bali']);
   await expect(F.locator('select[name=delegatedTo] option')).toContainText(['AI assistant', 'Personal assistant', 'Business assistant']);
-  await expect(F.locator('.tag-chip')).toHaveText(['Moscow', 'Bali', 'USA']);
+  await expect(F.locator('.tag-chip')).toHaveText(['Moscow', 'Bali', 'USA', 'Online']);
   const desc = await F.locator('textarea[name=notes]').boundingBox();
   expect(desc.height).toBeGreaterThan(200);
   await F.locator('textarea[name=notes]').fill('Collect the policy and the passport copy.');
@@ -40,7 +40,10 @@ test('Task: title, description, date, priority, status, list (Today, Backlog), t
   await F.locator('select[name=status]').selectOption('doing');
   await F.locator('select[name=delegatedTo]').selectOption('Personal assistant');
   await press(page, F.locator('.tag-chip', { hasText: 'Bali' }));
-  await F.locator('textarea[name=links]').fill('example.com/policy\nhttps://insurer.example/claims');
+  /* 1.21: links are added one at a time */
+  await F.locator('[data-link-in]').fill('example.com/policy');
+  await F.locator('[data-link-in]').press('Enter');
+  await F.locator('[data-link-in]').fill('https://insurer.example/claims');
   await F.locator('input[name=aiChat]').fill('https://claude.ai/chat/abc');
   await press(page, page.locator('#sheet button[type=submit]'));
   const t = (await stored(page)).tasks.find((x) => x.id === 't5');
@@ -108,7 +111,7 @@ test('Edit the option lists: priorities, types, areas, locations, delegated to',
   /* the form offers all of it */
   await go(page, 'inbox');
   await press(page, page.locator('#screen .task-body').first());
-  await expect(page.locator('#sheet select[name=priority] option')).toHaveText(['Urgent', 'Important', 'Medium', 'Critical']);
+  await expect(page.locator('#sheet select[name=priority] option')).toHaveText(['Now', 'ASAP', 'Important', 'Medium', 'Critical']);
   await expect(page.locator('#sheet select[name=location] option')).toContainText(['Dubai']);
   await expect(page.locator('#sheet select[name=sphere] option')).toContainText(['Sport']);
   await expect(page.locator('#sheet select[name=delegatedTo] option')).toContainText(['Ketut', 'Wayan']);

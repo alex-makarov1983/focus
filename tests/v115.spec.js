@@ -59,10 +59,10 @@ test('Stats: counts closed tasks; in the menu and on Home; Home section titles o
   const errors = await open(page);
   await go(page, 'stats');
   await expect(h1(page)).toHaveText('Stats');
-  await expect(page.locator('.stat-tile')).toHaveCount(8);
+  await expect(page.locator('.stat-tile')).toHaveCount(17);
   await expect(page.locator('.stat-bars .sb')).toHaveCount(14);
   await go(page, 'home');
-  await expect(page.locator('[data-hb=stats] .stat-tile')).toHaveCount(4);
+  await expect(page.locator('[data-hb=stats] .stat-tile')).toHaveCount(10);
   await page.locator('[data-hb=money] .hb-link').click();
   await expect(page.locator('#screen')).toHaveAttribute('data-route', 'finance');
   await go(page, 'home');
