@@ -167,3 +167,20 @@ test('Calendar: important days repeat every year and count down', async ({ page 
   expect(d.importantDays[0]).toMatchObject({ name: 'Anna’s birthday', date: day, yearly: true, icon: '🎂' });
   expect(errors).toEqual([]);
 });
+
+test('Simple mode (1.21.1): the short menu in Alex’s order; Settings links to every settings page', async ({ page }) => {
+  const errors = await open(page, '', () => {
+    const d = JSON.parse(localStorage.getItem('focus.data.v1'));
+    d.settings.simple = true; d.lists.push({ id: 'l_wish', name: 'Wishlist', builtin: false, order: 50 });
+    localStorage.setItem('focus.data.v1', JSON.stringify(d));
+  });
+  await page.locator('#menuBtn').click();
+  await expect(page.locator('#drawerNav .nav-link .nl')).toHaveText(['Home', 'Inbox', 'ASAP', 'Купить', 'Ideas', 'Wishlist', 'All tasks', 'Deadlines', 'Repeating', 'Projects', 'Notes', 'Safe', 'Copy-paste', 'Settings']);
+  await expect(page.locator('#drawerNav [data-act=toggleSimple]')).toHaveCount(1);
+  await page.locator('#drawerNav .nav-link[data-go=settings]').click();
+  for (const r of ['account', 'structure', 'backups', 'trash', 'features', 'about']) await expect(page.locator(`#screen .st-link[data-go=${r}]`)).toHaveCount(1);
+  await page.locator('#screen .st-link[data-go=backups]').click();
+  await page.locator('#menuBtn').click();
+  await expect(page.locator('#drawerNav .nav-link[data-go=settings]')).toHaveAttribute('aria-current', 'page');
+  expect(errors).toEqual([]);
+});
