@@ -122,6 +122,12 @@ Focus syncs to a private Supabase project when you sign in under **Settings → 
 
 Each user sees only their own row and photo folder (row-level security). Safe Storage is uploaded only as ciphertext. Edits from two devices are merged per item; the device that changed an item wins for that item.
 
+## Shared lists (v1.23)
+
+A shared list (for example a family to-do list) is seen and changed by several Focus accounts. Lists, members and items live in their own tables (`shared_lists`, `shared_list_members`, `shared_items`, see `supabase/migrations/20261218_focus_shared_lists.sql`) with row-level security: the owner and anyone signed in with a member's email can read the list and add, tick, edit and delete its items. Items are soft-deleted and stamped with who added and last changed them.
+The owner invites people by email through the `focus-share` edge function (`supabase/functions/focus-share`): it checks that the caller owns the list, adds the member and, for an email with no account yet, sends a Supabase invitation that opens Focus signed in. Sign-ups stay closed to everyone else.
+Changes made offline wait in a queue (`focus.shared.v1` in localStorage) and are sent when the connection returns.
+
 ## Claude connector (voice and chat)
 
 Claude can read and edit Focus through an MCP server deployed as a Supabase edge function (`supabase/functions/focus-mcp`, workflow `mcp.yml`). Setup and the list of tools: [docs/CLAUDE-CONNECTOR.md](docs/CLAUDE-CONNECTOR.md).
