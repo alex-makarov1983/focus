@@ -27,7 +27,7 @@ test('Menu: everyday sections in a fixed order, Projects grouped by type, the re
   await page.locator('#menuBtn').click();
   const top = await page.locator('#drawerNav > .nav-link, #drawerNav > .nav-split > .nav-link').evaluateAll((els) => els.map((a) => a.dataset.go));
   /* 1.21: the date lists sit inside Upcoming; Купить joins */
-  expect(top).toEqual(['search', 'home', 'inbox', 'overdue', 'today', 'upcoming', 'urgent', 'anytime', 'someday', 'l_ideas', 'l_wish', 'l_buy', 'logbook', 'archive', 'alltasks', 'calendar', 'kanban', 'notes', 'safe', 'snippets']);
+  expect(top).toEqual(['search', 'home', 'inbox', 'overdue', 'today', 'upcoming', 'urgent', 'anytime', 'someday', 'l_ideas', 'l_wish', 'shared', 'l_buy', 'logbook', 'archive', 'alltasks', 'calendar', 'kanban', 'notes', 'safe', 'snippets']);
   await expect(page.locator('#drawerNav > .nav-link[data-go=urgent] .nl')).toHaveText('ASAP');
   await expect(page.locator('#drawerNav > .nav-link[data-go=alltasks] .nl')).toHaveText('All');
   await expect(page.locator('#drawerNav > .nav-link[data-go=snippets] .nl')).toHaveText('Copy-paste');

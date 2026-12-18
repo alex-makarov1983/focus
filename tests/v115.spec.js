@@ -66,7 +66,7 @@ test('Stats: counts closed tasks; in the menu and on Home; Home section titles o
   await page.locator('[data-hb=money] .hb-link').click();
   await expect(page.locator('#screen')).toHaveAttribute('data-route', 'finance');
   await go(page, 'home');
-  await expect(page.locator('#screen .page-head .all-count')).toContainText('open task');
+  await expect(page.locator('#screen .page-head .all-count[data-go=alltasks]')).toContainText('tasks in total');
   expect(errors).toEqual([]);
 });
 
