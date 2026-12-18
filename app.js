@@ -10559,6 +10559,8 @@
     return i >= 0 ? h.slice(0, i) + add + h.slice(i) : h + add;
   };
   Object.assign(RU, { 'Repeating': 'Повторяющиеся', 'Copy-paste': 'Копипаст', 'Full app (all sections)': 'Полное приложение (все разделы)' });
+  /* ================= v1.21.2: Currencies in one row that scrolls sideways ================= */
+  APP_VERSION = '1.21.2';
   /* ================= boot ================= */
   function boot() {
     sheetWrap = $('#sheetWrap'); sheetEl = $('#sheet');

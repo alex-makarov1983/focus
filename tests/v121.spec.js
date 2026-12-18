@@ -184,3 +184,12 @@ test('Simple mode (1.21.1): the short menu in Alex’s order; Settings links to 
   await expect(page.locator('#drawerNav .nav-link[data-go=settings]')).toHaveAttribute('aria-current', 'page');
   expect(errors).toEqual([]);
 });
+
+test('Currencies (1.21.2): one row that scrolls sideways', async ({ page }) => {
+  const errors = await open(page);
+  const box = page.locator('[data-hb=rates] .widgets.w-rates');
+  const tops = await box.locator('.widget').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  expect(tops).toBe(1);
+  expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});

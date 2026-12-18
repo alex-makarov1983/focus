@@ -2,6 +2,10 @@
 
 Focus — личное приложение для задач, проектов, заметок, привычек, денег и важных данных. Работает в Safari на iPhone и в любом браузере, ставится на экран «Домой» как приложение, открывается без интернета и синхронизируется через облако, когда вы вошли в аккаунт.
 
+## Новое в 1.21.2
+
+**Валюты в одну строку.** Модуль Currencies на главной — одна строка курсов; остальные видны прокруткой вправо.
+
 ## Новое в 1.21.1
 
 **Simple mode: короткое меню.** Home, Inbox, ASAP, Купить, Ideas, Wishlist, All tasks, Deadlines, Repeating, Projects, Notes, Safe, Copy-paste, Settings; внизу — «Full app (all sections)». Все страницы настроек (Cloud & account, Lists, tags & layout, Backups, Trash, Feature requests, What Focus can do) собраны в Settings.
